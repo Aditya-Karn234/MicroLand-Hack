@@ -123,19 +123,25 @@ export function Modal({
   const titleId = useId();
   const ref = useRef<HTMLDivElement>(null);
 
+  // Latest onClose without re-running the open/close effect. Re-running it on every render moved focus
+  // back to the dialog, which closed the Android keyboard instantly (opening the keyboard resizes the
+  // viewport -> re-render -> refocus). Focus the dialog ONCE, when it opens.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose?.();
+    ref.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCloseRef.current?.();
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
-      prev?.focus?.();
+      prev?.focus?.({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (
