@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 610" role="img" aria-label="AayuMitra logo">
+  <title>AayuMitra logo</title>
+  <defs>
+    <clipPath id="inner"><circle cx="305" cy="305" r="255"/></clipPath>
+  </defs>
+
+  <!-- Rings -->
+  <circle cx="305" cy="305" r="287" fill="#FFFFFF" stroke="#1A756F" stroke-width="16"/>
+  <circle cx="305" cy="305" r="258" fill="#F8FAF7" stroke="#F14762" stroke-width="7"/>
+
+  <g clip-path="url(#inner)" stroke="#1A3E50" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- ===== Grandfather (behind, right) ===== -->
+    <path d="M268 620 L272 425 C280 388 330 368 366 360 L440 360 C482 368 538 388 548 432 L560 620 Z" fill="#FFFFFF"/>
+    <path d="M370 322 L372 368 Q401 392 430 368 L432 322 Z" fill="#F6B789"/>
+    <path d="M401 388 L401 436" fill="none"/>
+    <ellipse cx="331" cy="262" rx="15" ry="22" fill="#F6B789"/>
+    <ellipse cx="477" cy="262" rx="15" ry="22" fill="#F6B789"/>
+    <path d="M336 218 C336 172 366 150 404 150 C444 150 473 172 473 218 C473 300 446 346 404 346 C362 346 336 300 336 218 Z" fill="#F6B789"/>
+    <path d="M332 244 C318 168 350 122 404 121 C460 121 492 168 476 244 C472 214 466 198 452 189 C426 180 382 180 356 190 C343 199 336 218 332 244 Z" fill="#E1E1E1"/>
+    <path d="M372 140 C392 132 420 132 440 140" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+    <path d="M360 214 Q372 208 384 212 M424 212 Q436 208 448 214" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+    <!-- glasses -->
+    <rect x="341" y="228" width="56" height="42" rx="15" fill="none" stroke-width="5.5"/>
+    <rect x="413" y="228" width="56" height="42" rx="15" fill="none" stroke-width="5.5"/>
+    <path d="M397 245 Q405 238 413 245 M341 240 L322 236 M469 240 L486 236" fill="none" stroke-width="5"/>
+    <path d="M356 254 Q369 244 382 254 M428 254 Q441 244 454 254" fill="none" stroke-width="5"/>
+    <path d="M405 272 Q399 288 408 292" fill="none" stroke-width="4.5"/>
+    <path d="M378 306 Q404 326 430 306" fill="none"/>
+    <path d="M364 300 Q368 310 372 314 M436 314 Q440 310 444 300" fill="none" stroke="#C98A63" stroke-width="3"/>
+
+    <!-- ===== Grandmother (front, left) ===== -->
+    <path d="M64 620 L76 444 C88 406 140 386 196 380 C252 382 302 398 326 424 L348 620 Z" fill="#EE4B6A"/>
+    <path d="M250 384 C292 394 312 412 320 442 L304 620 L182 620 C162 566 144 526 128 494 Z" fill="#F4A21B"/>
+    <path d="M244 386 L264 396 C222 442 172 482 136 508 L116 490 C158 462 204 426 244 386 Z" fill="#1A8C80"/>
+    <path d="M304 410 L324 426 C334 482 324 562 314 620 L292 620 C302 562 310 482 304 410 Z" fill="#1A8C80"/>
+    <path d="M171 330 L173 386 Q200 400 226 386 L228 330 Z" fill="#F6B789"/>
+    <circle cx="116" cy="300" r="31" fill="#E1E1E1"/>
+    <path d="M131 262 C131 216 160 196 198 196 C238 196 267 218 267 262 C267 316 240 352 198 352 C158 352 131 316 131 262 Z" fill="#F6B789"/>
+    <path d="M126 292 C104 210 140 158 198 157 C256 157 292 200 272 282 C268 242 256 216 236 212 C210 208 178 212 150 226 C136 240 128 262 126 292 Z" fill="#E1E1E1"/>
+    <path d="M196 162 C178 186 160 204 148 224" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+    <path d="M163 268 Q176 257 189 268 M211 268 Q224 257 237 268" fill="none" stroke-width="5"/>
+    <path d="M201 280 Q195 296 204 299" fill="none" stroke-width="4.5"/>
+    <path d="M180 314 Q200 332 222 314" fill="none"/>
+    <path d="M178 234 Q198 228 218 234 M186 244 Q198 240 210 244" fill="none" stroke="#C98A63" stroke-width="3"/>
+    <circle cx="158" cy="298" r="11" fill="#F28B82" stroke="none" opacity="0.45"/>
+    <circle cx="242" cy="298" r="11" fill="#F28B82" stroke="none" opacity="0.45"/>
+  </g>
+
+  <!-- ===== Heart-plus badge ===== -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M492 572 C440 538 408 506 408 470 C408 440 431 420 457 420 C474 420 486 429 492 442 C498 429 510 420 527 420 C553 420 576 440 576 470 C576 506 544 538 492 572 Z" fill="none" stroke="#FFFFFF" stroke-width="20"/>
+    <path d="M492 572 C440 538 408 506 408 470 C408 440 431 420 457 420 C474 420 486 429 492 442 C498 429 510 420 527 420 C553 420 576 440 576 470 C576 506 544 538 492 572 Z" fill="#F14762" stroke="#1A3E50" stroke-width="6"/>
+    <path d="M428 468 C428 452 438 442 452 441" fill="none" stroke="#FFFFFF" stroke-width="9"/>
+    <circle cx="540" cy="530" r="34" fill="#FFFFFF"/>
+    <path d="M530 504 H550 V520 H566 V540 H550 V556 H530 V540 H514 V520 H530 Z" fill="#1A8C80" stroke="#1A3E50" stroke-width="5"/>
+  </g>
+</svg>
