@@ -155,6 +155,7 @@ export function Modal({
           {onClose && (
             <button
               type="button"
+              data-close
               onClick={onClose}
               className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-xl border-2 border-line px-3 font-bold"
             >

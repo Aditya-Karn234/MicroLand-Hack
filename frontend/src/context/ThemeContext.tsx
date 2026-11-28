@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { storage } from "../services/nativeBridge";
+import { applySystemBarsTheme, storage } from "../services/nativeBridge";
 import type { Theme } from "../types/api";
 
 interface ThemeState {
@@ -46,6 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.classList.toggle("dark", theme === "dark");
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111827" : "#0F766E");
     void storage.set("am.theme", theme);
+    applySystemBarsTheme(theme);
   }, [theme]);
 
   useEffect(() => {

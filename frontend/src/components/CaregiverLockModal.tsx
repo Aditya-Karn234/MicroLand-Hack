@@ -2,43 +2,60 @@ import { useEffect, useState } from "react";
 import { Delete, Fingerprint, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../services/api";
-import { biometricAvailable } from "../services/nativeBridge";
+import { biometricAvailable, biometricPin, forgetBiometricPin, rememberPinForBiometric } from "../services/nativeBridge";
 import { Button, cx, Modal } from "./ui";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "back"] as const;
 
 /**
  * Caregiver Lock: large-keypad 4-digit PIN (tremor / dry-skin friendly).
- * Phase 3 adds a fingerprint button on Android.
+ * Android: fingerprint unlock once the PIN has been used on this phone (PIN kept in the Keystore).
  */
 export function CaregiverLockModal() {
-  const { lockModalOpen, resolveLockModal, unlockWithPin } = useAuth();
+  const { lockModalOpen, resolveLockModal, unlockWithPin, user } = useAuth();
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [bio, setBio] = useState(false);
 
-  useEffect(() => {
-    if (lockModalOpen) {
-      setPin("");
-      setError(null);
-      void biometricAvailable().then(setBio);
-    }
-  }, [lockModalOpen]);
-
-  const submit = async (value: string) => {
+  const submit = async (value: string, viaBiometric = false) => {
     setBusy(true);
     setError(null);
     try {
       const token = await unlockWithPin(value);
+      if (user && !viaBiometric) void rememberPinForBiometric(user.id, value);
       resolveLockModal(token);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not unlock. Please try again.");
+      if (viaBiometric && e instanceof ApiError && e.code === "wrong_pin") {
+        // PIN was changed since the fingerprint was set up: forget it, use the keypad.
+        void forgetBiometricPin();
+        setBio(false);
+        setError("Please enter the PIN once more. Fingerprint will work again after that.");
+      } else {
+        setError(e instanceof ApiError ? e.message : "Could not unlock. Please try again.");
+      }
       setPin("");
     } finally {
       setBusy(false);
     }
   };
+
+  const tryBiometric = async () => {
+    if (!user) return;
+    const stored = await biometricPin(user.id);
+    if (stored) await submit(stored, true);
+  };
+
+  useEffect(() => {
+    if (!lockModalOpen) return;
+    setPin("");
+    setError(null);
+    void biometricAvailable().then((ok) => {
+      setBio(ok);
+      if (ok) void tryBiometric(); // offer fingerprint straight away
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lockModalOpen]);
 
   const press = (k: (typeof KEYS)[number]) => {
     if (busy) return;
@@ -92,7 +109,7 @@ export function CaregiverLockModal() {
         </div>
 
         {bio && (
-          <Button variant="outline" full icon={<Fingerprint aria-hidden className="size-6" />}>
+          <Button variant="outline" full onClick={() => void tryBiometric()} icon={<Fingerprint aria-hidden className="size-6" />}>
             Use Fingerprint
           </Button>
         )}

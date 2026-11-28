@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../services/api";
 import { offlineCache } from "../services/offlineCache";
-import { storage } from "../services/nativeBridge";
+import { forgetBiometricPin, storage } from "../services/nativeBridge";
 import type { User } from "../types/api";
 
 interface AuthState {
@@ -78,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserState(null);
     await storage.remove(USER_ID_KEY);
     await offlineCache.clearAll();
+    await forgetBiometricPin();
   }, []);
 
   const unlockWithPin = useCallback(

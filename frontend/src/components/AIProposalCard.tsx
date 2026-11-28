@@ -151,7 +151,7 @@ export function AIProposalCard({ plan, onDone }: { plan: AIPlanResponse; onDone:
   if (approved) {
     return (
       <Card className="flex flex-col gap-4">
-        <InlineMessage tone="success">Approved. {approved.medications.length} {approved.medications.length === 1 ? "reminder is" : "reminders are"} set and now show on Today's Pills.</InlineMessage>
+        <InlineMessage tone="success">Approved. {approved.medications.length} {approved.medications.length === 1 ? "reminder is" : "reminders are"} set. You will see it on Today's Pills.</InlineMessage>
         {approved.warnings.filter((w) => w.severity !== "info").length > 0 && (
           <>
             <h3 className="m-0 text-[1.1em] font-bold">Please remember to ask the doctor about:</h3>

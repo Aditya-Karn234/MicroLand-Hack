@@ -1,11 +1,14 @@
+import { useEffect, useRef } from "react";
 import { Settings } from "lucide-react";
+import { App as CapApp } from "@capacitor/app";
+import { isNative } from "./services/nativeBridge";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { NavProvider, useNav } from "./context/NavContext";
 import { ScheduleProvider } from "./context/ScheduleContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { DoseNotificationProvider } from "./hooks/useDoseNotifications";
 import { useDeviceProfile } from "./hooks/useDeviceProfile";
-import { VoiceProvider } from "./hooks/useVoiceAssistant";
+import { useVoiceAssistant, VoiceProvider } from "./hooks/useVoiceAssistant";
 import { AppHeader } from "./components/AppHeader";
 import { BottomNav } from "./components/BottomNav";
 import { CaregiverLockModal } from "./components/CaregiverLockModal";
@@ -20,6 +23,30 @@ import { ElderlyHome } from "./pages/ElderlyHome";
 import { MySchedule } from "./pages/MySchedule";
 import { Onboarding } from "./pages/Onboarding";
 import { ProfileSettings } from "./pages/ProfileSettings";
+
+/** Android hardware Back: close what's open first, then go Home, then leave the app. */
+function AndroidBackButton() {
+  const voice = useVoiceAssistant();
+  const { lockModalOpen, resolveLockModal } = useAuth();
+  const { tab, goto } = useNav();
+  const state = useRef({ voice, lockModalOpen, resolveLockModal, tab, goto });
+  state.current = { voice, lockModalOpen, resolveLockModal, tab, goto };
+
+  useEffect(() => {
+    if (!isNative()) return;
+    const handle = CapApp.addListener("backButton", () => {
+      const s = state.current;
+      const dialogClose = document.querySelector<HTMLButtonElement>('[role="dialog"] button[data-close]');
+      if (s.voice.phase !== "closed") s.voice.close();
+      else if (s.lockModalOpen) s.resolveLockModal(null);
+      else if (dialogClose) dialogClose.click();
+      else if (s.tab !== "home") s.goto("home");
+      else void CapApp.minimizeApp();
+    });
+    return () => void handle.then((h) => h.remove());
+  }, []);
+  return null;
+}
 
 function Shell() {
   const { user, loading } = useAuth();
@@ -65,6 +92,7 @@ function Shell() {
       {mobile && <BottomNav />}
       <VoiceListeningBanner />
       <CaregiverLockModal />
+      <AndroidBackButton />
     </div>
   );
 }

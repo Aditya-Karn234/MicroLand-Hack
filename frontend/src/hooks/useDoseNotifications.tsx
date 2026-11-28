@@ -1,14 +1,16 @@
 /**
- * Dose alerts (CLAUDE.md §5.2). Web fallback: Notification API + <audio> chime + a persistent
- * in-app banner that never auto-dismisses. Phase 3 adds @capacitor/local-notifications behind
- * the same API (exact alarms, custom sound, lock-screen "I Took This" / "Snooze 15m").
+ * Dose alerts (CLAUDE.md §5.2).
+ * - Android: real exact alarms via services/nativeNotifications (custom chime, lock-screen
+ *   "I Took This" / "Snooze 15m", missed-dose escalation), synced from the schedule.
+ * - Web: Notification API + <audio> chime.
+ * - Both: a persistent in-app banner that never auto-dismisses.
  *
  * Every snooze path (card button, banner, voice) goes through `snoozeDose` so the re-alert is
  * guaranteed to fire 15 minutes later.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSchedule, type ActionResult } from "../context/ScheduleContext";
-import { playChime, requestNotificationPermission, showSystemNotification, storage, unlockAudio, vibrate } from "../services/nativeBridge";
+import { isNative, playChime, requestNotificationPermission, showSystemNotification, storage, unlockAudio, vibrate } from "../services/nativeBridge";
 import { pillPhrase } from "../lib/intents";
 import { toLocalIso } from "../lib/time";
 import type { TodayDose } from "../types/api";
@@ -60,6 +62,26 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
     });
   }, []);
 
+  // Android: keep the OS alarm set in step with the schedule (idempotent, debounced).
+  useEffect(() => {
+    if (!isNative()) return;
+    const t = setTimeout(() => {
+      void import("../services/nativeNotifications").then((n) => n.syncDoseAlarms(doses, new Date())).catch(() => undefined);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [doses]);
+
+  // Android: ask for notification permission clearly on first launch.
+  useEffect(() => {
+    if (!isNative()) return;
+    void import("../services/nativeNotifications").then(async (n) => {
+      await n.initNativeNotifications();
+      const { LocalNotifications } = await import("@capacitor/local-notifications");
+      const perm = await LocalNotifications.checkPermissions();
+      if (perm.display === "prompt" || perm.display === "prompt-with-rationale") await LocalNotifications.requestPermissions();
+    }).catch(() => undefined);
+  }, []);
+
   // Watch statuses: raise alerts for newly due / newly missed doses.
   useEffect(() => {
     const seen = alerted.current;
@@ -94,7 +116,10 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
   const snoozeDose = useCallback(
     async (dose: TodayDose) => {
       const res = await snooze(dose);
-      if (res.ok) setAlerts((prev) => prev.filter((a) => doseId(a.dose) !== doseId(dose) || a.kind === "missed"));
+      if (res.ok) {
+        setAlerts((prev) => prev.filter((a) => doseId(a.dose) !== doseId(dose) || a.kind === "missed"));
+        if (isNative()) void import("../services/nativeNotifications").then((n) => n.clearDeliveredFor(dose.medication_id)).catch(() => undefined);
+      }
       return res;
     },
     [snooze],
@@ -103,7 +128,10 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
   const takeDose = useCallback(
     async (dose: TodayDose) => {
       const res = await take(dose);
-      if (res.ok) setAlerts((prev) => prev.filter((a) => doseId(a.dose) !== doseId(dose)));
+      if (res.ok) {
+        setAlerts((prev) => prev.filter((a) => doseId(a.dose) !== doseId(dose)));
+        if (isNative()) void import("../services/nativeNotifications").then((n) => n.clearDeliveredFor(dose.medication_id)).catch(() => undefined);
+      }
       return res;
     },
     [take],
@@ -121,9 +149,17 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
   const testAlert = useCallback(
     async (delayMs = 5000) => {
       await enableAlerts();
-      setTimeout(() => {
+      const pick = () => {
         const list = dosesRef.current;
-        const dose = list.find((d) => d.status !== "taken") ?? list[0];
+        return list.find((d) => d.status !== "taken") ?? list[0];
+      };
+      const target = pick();
+      if (isNative() && target) {
+        const n = await import("../services/nativeNotifications");
+        await n.scheduleTestAlarm(target, delayMs);
+      }
+      setTimeout(() => {
+        const dose = pick();
         if (!dose) return;
         const alert: DoseAlert = { id: `test|${Date.now()}`, kind: "test", dose };
         fire(alert);
@@ -132,6 +168,33 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
     },
     [enableAlerts],
   );
+
+  // Android lock-screen / shade buttons ("I Took This", "Snooze 15m").
+  const takeRef = useRef(takeDose);
+  const snoozeRef = useRef(snoozeDose);
+  takeRef.current = takeDose;
+  snoozeRef.current = snoozeDose;
+  useEffect(() => {
+    if (!isNative()) return;
+    let handle: { remove: () => Promise<void> } | undefined;
+    void import("../services/nativeNotifications").then(async (n) => {
+      handle = await n.onAlarmAction((actionId, extra) => {
+        const found = dosesRef.current.find((d) => d.medication_id === extra.medication_id && d.scheduled_for === extra.scheduled_for);
+        const dose: TodayDose = found ?? {
+          ...extra,
+          status: "due_now",
+          taken_at: null,
+          snoozed_until: null,
+          snooze_count: 0,
+          can_snooze: true,
+          read_aloud_text: "",
+        };
+        if (actionId === n.MARK_TAKEN) void takeRef.current(dose);
+        else if (actionId === n.SNOOZE_15M) void snoozeRef.current(dose);
+      });
+    });
+    return () => void handle?.remove();
+  }, []);
 
   const value = useMemo<NotificationState>(
     () => ({ current: alerts[0] ?? null, snoozeDose, takeDose, acknowledge, testAlert, enableAlerts }),
