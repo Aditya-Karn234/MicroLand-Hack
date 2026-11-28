@@ -12,8 +12,11 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./aayumitra.db"
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash"  # accurate
+    gemini_fast_model: str = "gemini-3.5-flash-lite"  # ~2s; used when the accurate one is slow
     llm_timeout_seconds: float = 15.0
+    # Reading a photo takes ~11s even with low thinking; seniors see "Reading the prescription…" meanwhile.
+    llm_scan_timeout_seconds: float = 30.0
 
     jwt_secret: str = "change-me-in-production"
     caregiver_token_minutes: int = 15

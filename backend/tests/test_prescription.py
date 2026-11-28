@@ -115,7 +115,7 @@ def fake_vision(monkeypatch):
 
 
 def test_vision_output_is_cross_checked(client, seeded, fake_vision):
-    def vision(_data, _mime, _conditions):
+    def vision(_data, _mime, _conditions, _model=None):
         return LLMScanDraft(
             summary="Your doctor prescribed two medicines.",
             raw_text="Tab Glycomet 500mg 1-0-1 after food\nTab Telma 40mg 1-0-0",

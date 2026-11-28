@@ -10,7 +10,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSchedule, type ActionResult } from "../context/ScheduleContext";
-import { isNative, playChime, requestNotificationPermission, showSystemNotification, storage, unlockAudio, vibrate } from "../services/nativeBridge";
+import { isNative, playChime, requestNotificationPermission, showSystemNotification, speak, storage, unlockAudio, vibrate } from "../services/nativeBridge";
 import { pillPhrase } from "../lib/intents";
 import { toLocalIso } from "../lib/time";
 import type { TodayDose } from "../types/api";
@@ -27,8 +27,16 @@ interface NotificationState {
   takeDose: (dose: TodayDose) => Promise<ActionResult>;
   acknowledge: (id: string) => void;
   testAlert: (delayMs?: number) => Promise<void>;
+  /** Test alerts never touch real doses: snooze re-rings the test, "I Took This" records nothing. */
+  snoozeTest: (alert: DoseAlert) => Promise<void>;
+  ackTest: (alert: DoseAlert) => void;
   enableAlerts: () => Promise<boolean>;
+  /** Result of a lock-screen action the senior could not see (e.g. snooze refused). */
+  notice: string | null;
+  clearNotice: () => void;
 }
+
+const TEST_SNOOZE_MS = 15 * 60 * 1000;
 
 const NotifCtx = createContext<NotificationState | null>(null);
 
@@ -53,6 +61,11 @@ function fire(alert: DoseAlert) {
 export function DoseNotificationProvider({ children }: { children: ReactNode }) {
   const { doses, take, snooze } = useSchedule();
   const [alerts, setAlerts] = useState<DoseAlert[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const tell = useCallback((msg: string) => {
+    setNotice(msg);
+    void speak(msg);
+  }, []);
   const alerted = useRef<Set<string> | null>(null);
 
   useEffect(() => {
@@ -106,7 +119,6 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
       // Due alerts resolve themselves once the dose is taken or snoozed (from any screen).
       const kept = prev
         .filter((a) => a.kind !== "due" || live.get(doseId(a.dose))?.status === "due_now")
-        .filter((a) => a.kind !== "test" || live.get(doseId(a.dose))?.status !== "taken")
         .map((a) => ({ ...a, dose: live.get(doseId(a.dose)) ?? a.dose }));
       const ids = new Set(kept.map((a) => a.id));
       return [...kept, ...fresh.filter((a) => !ids.has(a.id))];
@@ -146,34 +158,56 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
 
   const dosesRef = useRef(doses);
   dosesRef.current = doses;
+  const scheduleTest = useCallback(async (dose: TodayDose, delayMs: number) => {
+    if (isNative()) {
+      const n = await import("../services/nativeNotifications");
+      await n.scheduleTestAlarm(dose, delayMs);
+    }
+    setTimeout(() => {
+      const alert: DoseAlert = { id: `test|${Date.now()}`, kind: "test", dose };
+      if (!isNative()) fire(alert); // Android: the real alarm already rang
+      setAlerts((prev) => [alert, ...prev]);
+    }, delayMs);
+  }, []);
+
   const testAlert = useCallback(
     async (delayMs = 5000) => {
       await enableAlerts();
-      const pick = () => {
-        const list = dosesRef.current;
-        return list.find((d) => d.status !== "taken") ?? list[0];
-      };
-      const target = pick();
-      if (isNative() && target) {
-        const n = await import("../services/nativeNotifications");
-        await n.scheduleTestAlarm(target, delayMs);
-      }
-      setTimeout(() => {
-        const dose = pick();
-        if (!dose) return;
-        const alert: DoseAlert = { id: `test|${Date.now()}`, kind: "test", dose };
-        fire(alert);
-        setAlerts((prev) => [alert, ...prev]);
-      }, delayMs);
+      const list = dosesRef.current;
+      const dose = list.find((d) => d.status !== "taken") ?? list[0];
+      if (dose) await scheduleTest(dose, delayMs);
     },
-    [enableAlerts],
+    [enableAlerts, scheduleTest],
+  );
+
+  const snoozeTest = useCallback(
+    async (alert: DoseAlert) => {
+      setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+      await scheduleTest(alert.dose, TEST_SNOOZE_MS);
+      tell("Test alert snoozed. It will ring again in 15 minutes.");
+    },
+    [scheduleTest, tell],
+  );
+
+  const ackTest = useCallback(
+    (alert: DoseAlert) => {
+      setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+      tell("This was a test alert. Nothing was recorded.");
+    },
+    [tell],
   );
 
   // Android lock-screen / shade buttons ("I Took This", "Snooze 15m").
   const takeRef = useRef(takeDose);
   const snoozeRef = useRef(snoozeDose);
+  const snoozeTestRef = useRef(snoozeTest);
+  const ackTestRef = useRef(ackTest);
+  const tellRef = useRef(tell);
   takeRef.current = takeDose;
   snoozeRef.current = snoozeDose;
+  snoozeTestRef.current = snoozeTest;
+  ackTestRef.current = ackTest;
+  tellRef.current = tell;
   useEffect(() => {
     if (!isNative()) return;
     let handle: { remove: () => Promise<void> } | undefined;
@@ -189,16 +223,33 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
           can_snooze: true,
           read_aloud_text: "",
         };
-        if (actionId === n.MARK_TAKEN) void takeRef.current(dose);
-        else if (actionId === n.SNOOZE_15M) void snoozeRef.current(dose);
+        if (extra.kind === "test") {
+          const alert: DoseAlert = { id: `test|${Date.now()}`, kind: "test", dose };
+          if (actionId === n.SNOOZE_15M) void snoozeTestRef.current(alert);
+          else if (actionId === n.MARK_TAKEN) ackTestRef.current(alert);
+          return;
+        }
+        const run = actionId === n.MARK_TAKEN ? takeRef.current : actionId === n.SNOOZE_15M ? snoozeRef.current : null;
+        if (run) void run(dose).then((res) => tellRef.current(res.message));
       });
     });
     return () => void handle?.remove();
   }, []);
 
   const value = useMemo<NotificationState>(
-    () => ({ current: alerts[0] ?? null, snoozeDose, takeDose, acknowledge, testAlert, enableAlerts }),
-    [alerts, snoozeDose, takeDose, acknowledge, testAlert, enableAlerts],
+    () => ({
+      current: alerts[0] ?? null,
+      snoozeDose,
+      takeDose,
+      acknowledge,
+      testAlert,
+      snoozeTest,
+      ackTest,
+      enableAlerts,
+      notice,
+      clearNotice: () => setNotice(null),
+    }),
+    [alerts, snoozeDose, takeDose, acknowledge, testAlert, snoozeTest, ackTest, enableAlerts, notice],
   );
   return <NotifCtx.Provider value={value}>{children}</NotifCtx.Provider>;
 }

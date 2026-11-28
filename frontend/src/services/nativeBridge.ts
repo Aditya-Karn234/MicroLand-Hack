@@ -129,31 +129,49 @@ export interface ListenHandlers {
   onError: (message: string) => void;
 }
 
-export const SILENCE_STOP_MS = 2500;
+export const SILENCE_STOP_MS = 2500; // after the person has started speaking
+/** Seniors often pause to think after tapping the mic: give them time to start. */
+export const START_SPEAKING_MS = 8000;
 const NOTHING_HEARD = "I did not hear anything. Please tap the microphone and try again.";
 const MIC_BLOCKED = "Please allow the microphone so AayuMitra can hear you.";
 
-/** Android: native recognizer (stops by itself on silence) with live partial results. */
+/**
+ * Android: native recognizer. Android's own end-of-speech detection decides when the person has
+ * finished (measured on a Samsung A14: the on-device recognizer rate-limits live partial results to
+ * ~1 per 5 s, so a JS silence timer based on partials cuts people off mid-sentence).
+ * After Android stops (or the user taps Stop) we wait up to FINAL_WAIT_MS for the final words.
+ */
+const FINAL_WAIT_MS = 1500;
+const MAX_LISTEN_MS = 20_000; // hard cap: the sheet can never stay stuck on "Listening…"
+
 function startNativeListening(h: ListenHandlers): () => void {
   let transcript = "";
   let finished = false;
-  let silenceTimer: ReturnType<typeof setTimeout> | undefined;
+  let ending = false;
+  const timers: ReturnType<typeof setTimeout>[] = [];
   const handles: Promise<{ remove: () => Promise<void> }>[] = [];
 
   const finish = (error?: string) => {
     if (finished) return;
     finished = true;
-    clearTimeout(silenceTimer);
+    timers.forEach(clearTimeout);
     handles.forEach((p) => void p.then((x) => x.remove()).catch(() => undefined));
-    if (error) h.onError(error);
+    if (error && !transcript) h.onError(error);
     else if (transcript) h.onFinal(transcript);
     else h.onError(NOTHING_HEARD);
   };
-  const stop = () => void SpeechRecognition.stop().catch(() => undefined).finally(() => finish());
-  const armSilence = () => {
-    clearTimeout(silenceTimer);
-    silenceTimer = setTimeout(stop, SILENCE_STOP_MS);
+  /** Mic is closing: give the recognizer a moment to deliver the final transcript. */
+  const beginEnding = () => {
+    if (ending) return;
+    ending = true;
+    timers.push(setTimeout(() => finish(), FINAL_WAIT_MS));
   };
+  // The Android plugin's stop() never resolves its call (it only stops the mic), so never await it.
+  const stop = () => {
+    void SpeechRecognition.stop().catch(() => undefined);
+    beginEnding();
+  };
+  timers.push(setTimeout(stop, MAX_LISTEN_MS));
 
   (async () => {
     try {
@@ -170,16 +188,15 @@ function startNativeListening(h: ListenHandlers): () => void {
           if (matches?.[0]) {
             transcript = matches[0];
             h.onPartial(transcript);
-            armSilence();
+            if (ending) finish(); // the final words arrived after the mic closed
           }
         }),
       );
       handles.push(
         SpeechRecognition.addListener("listeningState", ({ status }) => {
-          if (status === "stopped") setTimeout(() => finish(), 300); // let the last partial arrive
+          if (status === "stopped") beginEnding();
         }),
       );
-      armSilence();
       await SpeechRecognition.start({ language: h.locale, maxResults: 1, partialResults: true, popup: false });
     } catch {
       finish(transcript ? undefined : "Sorry, I could not hear that clearly. Please try again.");
@@ -205,9 +222,9 @@ export function startListening(h: ListenHandlers): () => void {
   let transcript = "";
   let finished = false;
   let silenceTimer: ReturnType<typeof setTimeout> | undefined;
-  const armSilence = () => {
+  const armSilence = (ms = SILENCE_STOP_MS) => {
     clearTimeout(silenceTimer);
-    silenceTimer = setTimeout(() => rec.stop(), SILENCE_STOP_MS);
+    silenceTimer = setTimeout(() => rec.stop(), ms);
   };
 
   rec.onresult = (e) => {
@@ -244,7 +261,7 @@ export function startListening(h: ListenHandlers): () => void {
 
   try {
     rec.start();
-    armSilence();
+    armSilence(START_SPEAKING_MS);
   } catch {
     h.onError("Voice could not start. Please try again.");
   }

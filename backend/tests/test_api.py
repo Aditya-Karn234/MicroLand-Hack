@@ -216,7 +216,7 @@ def fake_llm(monkeypatch):
 def test_llm_output_is_guarded(client, seeded, fake_llm):
     text = "Please schedule metformin 500 with breakfast and amlodipine 5 and voveran when pain"
 
-    def sloppy_llm(_text, _conditions):
+    def sloppy_llm(_text, _conditions, _model=None):
         # Forgot amlodipine + diclofenac, changed the metformin dose, invented a drug, no warnings at all.
         return LLMDraft(
             summary="Here is your plan. You can stop amlodipine if you feel fine.",
@@ -271,3 +271,33 @@ def test_errors_are_friendly(client):
     r = client.get("/users/00000000-0000-0000-0000-000000000000")
     assert r.status_code == 404
     assert r.json()["detail"]["message"] == "We could not find this profile."
+
+
+def test_dose_without_unit_needs_review(client, seeded, fake_llm):
+    fake_llm(lambda *_: LLMDraft(summary="ok", medications=[LLMDraftMedication(name="Telmisartan", dosage="40", scheduled_time="08:00", confidence=0.95)]))
+    plan = client.post("/ai/plan-schedule", json={"user_id": seeded, "text": "Telma 40 in the morning"}).json()
+    m = plan["proposed_medications"][0]
+    assert m["needs_review"] is True and "Unit missing" in m["reasoning"]
+
+
+def test_hedging_uses_fast_model_only_when_needed(client, seeded, fake_llm, monkeypatch):
+    import time as _t
+
+    calls = []
+
+    def llm(_text, _conditions, model=None):
+        calls.append(model)
+        if model == get_settings().gemini_model and "quota" in _text:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED")
+        if model == get_settings().gemini_model and "slow" in _text:
+            _t.sleep(1.5)
+        return LLMDraft(summary="ok", medications=[LLMDraftMedication(name="Metformin", dosage="500mg", scheduled_time="08:00", confidence=0.95)])
+
+    fake_llm(llm)
+    # fast path: one request only
+    client.post("/ai/plan-schedule", json={"user_id": seeded, "text": "metformin 500mg morning"})
+    assert calls == [get_settings().gemini_model]
+    # quota error on the accurate model -> fast model answers, still AI
+    calls.clear()
+    plan = client.post("/ai/plan-schedule", json={"user_id": seeded, "text": "quota metformin 500mg"}).json()
+    assert plan["ai_available"] is True and calls == [get_settings().gemini_model, get_settings().gemini_fast_model]
