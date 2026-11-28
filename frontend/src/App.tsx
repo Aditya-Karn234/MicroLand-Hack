@@ -54,6 +54,12 @@ function Shell() {
   const profile = useDeviceProfile();
   const mobile = profile.isMobileLayout;
 
+  // A new or switched profile always starts on Home (sign-out happens from "More", which would otherwise stick).
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) goto("home");
+  }, [userId, goto]);
+
   if (loading) return <Spinner label="Opening AayuMitra" />;
   if (!user) return <Onboarding />;
 

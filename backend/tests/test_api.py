@@ -311,3 +311,19 @@ def test_profile_name_age_gender_editable_behind_lock(client, unlock):
     r = client.patch(f"/users/{u['id']}", json=body, headers=unlock(u["id"], "4321")).json()
     assert (r["name"], r["preferred_name"], r["age"], r["gender"]) == ("Asha Devi Sharma", "Amma", 71, "prefer_not_to_say")
     assert client.patch(f"/users/{u['id']}", json={"gender": "robot"}, headers=unlock(u["id"], "4321")).status_code == 422
+
+
+def test_demo_seed_never_deletes_another_devices_demo(client):
+    a = client.post("/demo/seed").json()["user"]["id"]
+    b = client.post("/demo/seed").json()["user"]["id"]  # a second phone starts the demo
+    assert client.get(f"/users/{a}").status_code == 200
+    # Re-seeding from Demo Controls replaces only this device's own demo profile.
+    c = client.post("/demo/seed", json={"replace_user_id": b}).json()["user"]["id"]
+    assert client.get(f"/users/{b}").status_code == 404
+    assert client.get(f"/users/{a}").status_code == 200 and c != b
+
+
+def test_demo_seed_never_deletes_a_real_profile(client):
+    real = client.post("/users", json={"name": "Asha Devi", "caregiver_pin": "4321"}).json()["id"]
+    client.post("/demo/seed", json={"replace_user_id": real})
+    assert client.get(f"/users/{real}").status_code == 200

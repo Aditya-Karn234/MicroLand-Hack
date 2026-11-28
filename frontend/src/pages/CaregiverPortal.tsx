@@ -198,7 +198,7 @@ function DemoControls({ reload }: { reload: () => void }) {
           busy={busy === "seed"}
           onClick={() =>
             run("seed", async () => {
-              const res = await api.seed();
+              const res = await api.seed(user?.id);
               lock();
               setUser(res.user);
               return `${res.message}`;

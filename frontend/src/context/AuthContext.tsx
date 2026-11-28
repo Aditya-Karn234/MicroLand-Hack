@@ -3,7 +3,7 @@
  * `requireCaregiver()` opens the PIN modal from anywhere and resolves with a token (or null if cancelled).
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api } from "../services/api";
+import { api, ApiError } from "../services/api";
 import { offlineCache } from "../services/offlineCache";
 import { forgetBiometricPin, isNative, storage } from "../services/nativeBridge";
 import type { User } from "../types/api";
@@ -13,6 +13,10 @@ interface AuthState {
   loading: boolean;
   setUser: (u: User) => void;
   signOut: () => Promise<void>;
+  /** The saved profile no longer exists on the server: forget it on this device and explain why. */
+  profileGone: () => Promise<void>;
+  /** One calm message for the welcome screen (e.g. why the profile was removed). */
+  notice: string | null;
 
   caregiverToken: string | null;
   isUnlocked: boolean;
@@ -26,10 +30,21 @@ interface AuthState {
 
 const AuthCtx = createContext<AuthState | null>(null);
 const USER_ID_KEY = "am.userId";
+const GONE_NOTICE =
+  "This profile was removed from the server, so this phone has forgotten it. Please start the demo again or create a new profile.";
+
+/** Forget the profile on this device: saved id, offline cache, fingerprint PIN and alarms. */
+async function clearDevice() {
+  await storage.remove(USER_ID_KEY);
+  await offlineCache.clearAll();
+  await forgetBiometricPin();
+  if (isNative()) await import("../services/nativeNotifications").then((n) => n.cancelAllAlarms()).catch(() => undefined);
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
   const [token, setToken] = useState<{ value: string; expires: number } | null>(null);
   const [lockModalOpen, setLockModalOpen] = useState(false);
   const pending = useRef<((t: string | null) => void)[]>([]);
@@ -46,7 +61,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUserState(u);
         await storage.set(USER_ID_KEY, u.id);
         await offlineCache.setUser(u);
-      } catch {
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) {
+          await clearDevice();
+          setNotice(GONE_NOTICE);
+          return;
+        }
         const cached = await offlineCache.getUser();
         if (cached && cached.id === id) setUserState(cached); // offline start
       } finally {
@@ -74,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       return u;
     });
+    setNotice(null);
     void storage.set(USER_ID_KEY, u.id);
     void offlineCache.setUser(u);
   }, []);
@@ -81,10 +102,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     setToken(null);
     setUserState(null);
-    await storage.remove(USER_ID_KEY);
-    await offlineCache.clearAll();
-    await forgetBiometricPin();
-    if (isNative()) await import("../services/nativeNotifications").then((n) => n.cancelAllAlarms()).catch(() => undefined);
+    setNotice(null);
+    await clearDevice();
+  }, []);
+
+  const profileGone = useCallback(async () => {
+    setToken(null);
+    setUserState(null);
+    setNotice(GONE_NOTICE);
+    await clearDevice();
   }, []);
 
   const unlockWithPin = useCallback(
@@ -122,6 +148,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       setUser,
       signOut,
+      profileGone,
+      notice,
       caregiverToken: isUnlocked ? token!.value : null,
       isUnlocked,
       unlockWithPin,
@@ -130,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       lockModalOpen,
       resolveLockModal,
     }),
-    [user, loading, setUser, signOut, isUnlocked, token, unlockWithPin, lock, requireCaregiver, lockModalOpen, resolveLockModal],
+    [user, loading, setUser, signOut, profileGone, notice, isUnlocked, token, unlockWithPin, lock, requireCaregiver, lockModalOpen, resolveLockModal],
   );
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>;
 }

@@ -10,7 +10,7 @@ import { Button, Card, Field, InlineMessage, inputCls } from "../components/ui";
 const CONDITIONS = ["BP", "Diabetes", "Heart", "Kidney", "Thyroid"];
 
 export function Onboarding() {
-  const { setUser } = useAuth();
+  const { setUser, notice } = useAuth();
   const [mode, setMode] = useState<"welcome" | "create">("welcome");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +73,7 @@ export function Onboarding() {
         <p className="m-0 text-[1.1em] text-ink-2">A calm companion for taking medicines on time, safely.</p>
       </div>
 
+      {notice && !error && <InlineMessage>{notice}</InlineMessage>}
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
 
       {mode === "welcome" ? (

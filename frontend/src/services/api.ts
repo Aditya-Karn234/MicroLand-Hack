@@ -149,6 +149,7 @@ export const api = {
   rejectPlan: (planId: string, token: string) => request<{ status: string }>(`/ai/reject-plan/${planId}`, { method: "POST", token }),
 
   // demo
-  seed: () => request<SeedResponse>("/demo/seed", { method: "POST" }),
+  seed: (replaceUserId?: string) =>
+    request<SeedResponse>("/demo/seed", { method: "POST", body: replaceUserId ? { replace_user_id: replaceUserId } : {} }),
   simulateMissed: (userId: string) => request<TodayDose>("/demo/simulate-missed-dose", { method: "POST", body: { user_id: userId } }),
 };

@@ -51,7 +51,7 @@ function rebaseToToday(s: TodaySchedule): TodaySchedule {
 }
 
 export function ScheduleProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, profileGone } = useAuth();
   const [schedule, setSchedule] = useState<TodaySchedule | null>(null);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
@@ -76,6 +76,11 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
       save(fresh);
       setOffline(false);
     } catch (e) {
+      if (e instanceof ApiError && e.code === "user_not_found") {
+        // Deleted on the server (e.g. an old demo profile): don't pretend to be offline forever.
+        void profileGone();
+        return;
+      }
       if (e instanceof ApiError && e.isNetwork) {
         setOffline(true);
         if (!scheduleRef.current) {
@@ -87,7 +92,7 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       setNow(new Date());
     }
-  }, [userId, save]);
+  }, [userId, save, profileGone]);
 
   // Initial load: show cache instantly, then fetch.
   useEffect(() => {

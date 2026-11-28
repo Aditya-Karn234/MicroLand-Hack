@@ -43,8 +43,15 @@ export function CaregiverLockModal() {
 
   const tryBiometric = async () => {
     if (!user) return;
-    const stored = await biometricPin(user.id);
-    if (stored) await submit(stored, true);
+    const res = await biometricPin(user.id);
+    if ("pin" in res) return void (await submit(res.pin, true));
+    if (res.failed === "cancelled") return;
+    setBio(false);
+    setError(
+      res.failed === "other_profile"
+        ? "Fingerprint was set up for a different profile. Please enter the PIN once. Fingerprint will work after that."
+        : "Fingerprint could not be used right now. Please enter the PIN.",
+    );
   };
 
   useEffect(() => {
@@ -52,7 +59,8 @@ export function CaregiverLockModal() {
     setPin("");
     setError(null);
     void biometricHardwareReady().then(setBioHint);
-    void biometricAvailable().then((ok) => {
+    if (!user) return;
+    void biometricAvailable(user.id).then((ok) => {
       setBio(ok);
       if (ok) void tryBiometric(); // offer fingerprint straight away
     });

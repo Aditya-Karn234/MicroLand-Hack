@@ -49,12 +49,20 @@ def _require_demo() -> None:
         raise friendly_error(status.HTTP_404_NOT_FOUND, "demo_disabled", "Demo controls are turned off.")
 
 
+class SeedRequest(BaseModel):
+    # The demo profile this device is replacing. Only that one is removed, so several phones and laptops
+    # can run the demo at the same time without wiping each other's profile.
+    replace_user_id: uuid.UUID | None = None
+
+
 @router.post("/seed", response_model=SeedResponse, dependencies=[Depends(_require_demo)])
-def seed(db: Session = Depends(get_db)):
+def seed(body: SeedRequest | None = None, db: Session = Depends(get_db)):
     """Fresh 'Dadaji / Ramesh Sharma' profile with BP + diabetes meds and 5 days of history."""
-    for old in db.scalars(select(User).where(User.name == "Ramesh Sharma", User.preferred_name == "Dadaji")):
-        db.delete(old)
-    db.flush()
+    if body and body.replace_user_id:
+        old = db.get(User, body.replace_user_id)
+        if old is not None and old.name == "Ramesh Sharma" and old.preferred_name == "Dadaji":  # never a real profile
+            db.delete(old)
+            db.flush()
 
     now = timeutil.now_local()
     engine = get_engine()

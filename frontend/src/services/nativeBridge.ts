@@ -360,14 +360,16 @@ export function callPhone(phone: string): void {
 // ------------------------------------------------------------------ biometrics (Caregiver Lock)
 const BIOMETRIC_SERVER = "in.aayumitra.caregiver";
 
-export async function biometricAvailable(): Promise<boolean> {
+export async function biometricAvailable(userId: string): Promise<boolean> {
   if (!isNative()) return false;
   try {
     const res = await NativeBiometric.isAvailable();
     if (!res.isAvailable) return false;
-    // Only offer fingerprint once a caregiver has unlocked with the PIN on this phone.
-    await NativeBiometric.getCredentials({ server: BIOMETRIC_SERVER });
-    return true;
+    // Only offer fingerprint once a caregiver has unlocked with the PIN for THIS profile on this phone.
+    const cred = await NativeBiometric.getCredentials({ server: BIOMETRIC_SERVER });
+    if (cred.username === userId) return true;
+    await forgetBiometricPin(); // left over from another profile (e.g. the demo): useless here
+    return false;
   } catch {
     return false;
   }
@@ -394,8 +396,10 @@ export async function rememberPinForBiometric(userId: string, pin: string): Prom
   }
 }
 
-/** Fingerprint prompt -> stored PIN (or null if cancelled / failed). */
-export async function biometricPin(userId: string): Promise<string | null> {
+export type BiometricResult = { pin: string } | { failed: "cancelled" | "other_profile" | "error" };
+
+/** Fingerprint prompt -> stored PIN, or why there is none (so the screen never stays silent). */
+export async function biometricPin(userId: string): Promise<BiometricResult> {
   try {
     await NativeBiometric.verifyIdentity({
       title: "Caregiver Lock",
@@ -403,10 +407,16 @@ export async function biometricPin(userId: string): Promise<string | null> {
       reason: "Unlock caregiver mode",
       negativeButtonText: "Use PIN instead",
     });
-    const cred = await NativeBiometric.getCredentials({ server: BIOMETRIC_SERVER });
-    return cred.username === userId ? cred.password : null;
   } catch {
-    return null;
+    return { failed: "cancelled" }; // "Use PIN instead", back, or too many tries: the keypad is right there
+  }
+  try {
+    const cred = await NativeBiometric.getCredentials({ server: BIOMETRIC_SERVER });
+    if (cred.username === userId && cred.password) return { pin: cred.password };
+    await forgetBiometricPin();
+    return { failed: "other_profile" };
+  } catch {
+    return { failed: "error" };
   }
 }
 
