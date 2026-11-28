@@ -62,6 +62,7 @@ def seed(db: Session = Depends(get_db)):
         name="Ramesh Sharma",
         preferred_name="Dadaji",
         age=72,
+        gender="male",
         caregiver_pin_hash=hash_pin(DEMO_PIN),
         caregiver_name=get_settings().demo_caregiver_name,
         emergency_phone=get_settings().demo_caregiver_phone,

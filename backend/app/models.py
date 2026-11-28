@@ -19,6 +19,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120))
     preferred_name: Mapped[str | None] = mapped_column(String(60))  # e.g. "Dadaji"
     age: Mapped[int | None] = mapped_column(Integer)
+    gender: Mapped[str | None] = mapped_column(String(20))  # female | male | other | prefer_not_to_say
     role: Mapped[str] = mapped_column(String(20), default="elderly")
     caregiver_pin_hash: Mapped[str] = mapped_column(String(128))
     caregiver_name: Mapped[str | None] = mapped_column(String(120))

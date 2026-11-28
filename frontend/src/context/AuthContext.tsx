@@ -5,7 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../services/api";
 import { offlineCache } from "../services/offlineCache";
-import { forgetBiometricPin, storage } from "../services/nativeBridge";
+import { forgetBiometricPin, isNative, storage } from "../services/nativeBridge";
 import type { User } from "../types/api";
 
 interface AuthState {
@@ -68,7 +68,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token]);
 
   const setUser = useCallback((u: User) => {
-    setUserState(u);
+    setUserState((prev) => {
+      if (prev && prev.id !== u.id && isNative()) {
+        void import("../services/nativeNotifications").then((n) => n.cancelAllAlarms()).catch(() => undefined);
+      }
+      return u;
+    });
     void storage.set(USER_ID_KEY, u.id);
     void offlineCache.setUser(u);
   }, []);
@@ -79,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await storage.remove(USER_ID_KEY);
     await offlineCache.clearAll();
     await forgetBiometricPin();
+    if (isNative()) await import("../services/nativeNotifications").then((n) => n.cancelAllAlarms()).catch(() => undefined);
   }, []);
 
   const unlockWithPin = useCallback(

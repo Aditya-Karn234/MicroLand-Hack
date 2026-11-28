@@ -3,6 +3,8 @@ import { PlayCircle, UserPlus } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api, ApiError } from "../services/api";
 import { Logo } from "../components/AppHeader";
+import { GenderPicker } from "../components/GenderPicker";
+import type { Gender } from "../types/api";
 import { Button, Card, Field, InlineMessage, inputCls } from "../components/ui";
 
 const CONDITIONS = ["BP", "Diabetes", "Heart", "Kidney", "Thyroid"];
@@ -14,6 +16,7 @@ export function Onboarding() {
   const [error, setError] = useState<string | null>(null);
   const [f, setF] = useState({ name: "", preferred_name: "", age: "", caregiver_name: "", emergency_phone: "", doctor_phone: "", pin: "", pin2: "" });
   const [conditions, setConditions] = useState<string[]>([]);
+  const [gender, setGender] = useState<Gender | null>(null);
 
   const demo = async () => {
     setBusy(true);
@@ -39,6 +42,7 @@ export function Onboarding() {
         name: f.name.trim(),
         preferred_name: f.preferred_name.trim() || null,
         age: f.age ? Number(f.age) : null,
+        gender,
         caregiver_name: f.caregiver_name.trim() || null,
         emergency_phone: f.emergency_phone.trim() || null,
         doctor_phone: f.doctor_phone.trim() || null,
@@ -87,6 +91,7 @@ export function Onboarding() {
           {input("name", "Full name")}
           {input("preferred_name", "What should we call them?", { hint: "e.g. Dadaji, Amma" })}
           {input("age", "Age", { type: "number", mode: "numeric" })}
+          <GenderPicker value={gender} onChange={setGender} />
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
             <legend className="mb-1.5 font-bold">Health conditions</legend>
             <div className="flex flex-wrap gap-2">

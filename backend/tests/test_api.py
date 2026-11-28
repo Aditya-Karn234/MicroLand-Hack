@@ -301,3 +301,13 @@ def test_hedging_uses_fast_model_only_when_needed(client, seeded, fake_llm, monk
     calls.clear()
     plan = client.post("/ai/plan-schedule", json={"user_id": seeded, "text": "quota metformin 500mg"}).json()
     assert plan["ai_available"] is True and calls == [get_settings().gemini_model, get_settings().gemini_fast_model]
+
+
+def test_profile_name_age_gender_editable_behind_lock(client, unlock):
+    u = client.post("/users", json={"name": "Asha Devi", "age": 70, "gender": "female", "caregiver_pin": "4321"}).json()
+    assert u["gender"] == "female" and u["age"] == 70
+    body = {"name": "Asha Devi Sharma", "preferred_name": "Amma", "age": 71, "gender": "prefer_not_to_say"}
+    assert client.patch(f"/users/{u['id']}", json=body).status_code == 401
+    r = client.patch(f"/users/{u['id']}", json=body, headers=unlock(u["id"], "4321")).json()
+    assert (r["name"], r["preferred_name"], r["age"], r["gender"]) == ("Asha Devi Sharma", "Amma", 71, "prefer_not_to_say")
+    assert client.patch(f"/users/{u['id']}", json={"gender": "robot"}, headers=unlock(u["id"], "4321")).status_code == 422

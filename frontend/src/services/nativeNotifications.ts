@@ -182,17 +182,28 @@ export async function syncDoseAlarms(doses: TodayDose[], now: Date): Promise<voi
   const signature = desired.map((n) => `${n.id}@${n.schedule?.at?.getTime()}`).sort().join(",");
   if (signature === lastSignature) return;
 
-  const previous: number[] = JSON.parse((await storage.get(STORE_KEY)) ?? "[]");
   const keep = new Set(desired.map((n) => n.id));
   // Only cancel alarms that have NOT rung yet. cancel() also removes a notification that is already
   // on screen, which made a reminder vanish ~2 s after ringing (found on-device: re-ring at 19:07:05,
   // cancelled 19:07:07). Shown reminders leave only via "I Took This" / "Snooze" (clearDeliveredFor).
-  const pendingIds = new Set((await LocalNotifications.getPending()).notifications.map((n) => n.id));
-  const stale = previous.filter((id) => !keep.has(id) && pendingIds.has(id));
+  // Every pending alarm not in the desired set is stale (incl. ones from a previous profile).
+  const pending = (await LocalNotifications.getPending()).notifications.map((n) => n.id);
+  const testIds = new Set(
+    (await LocalNotifications.getPending()).notifications.filter((n) => (n.extra as AlarmExtra | undefined)?.kind === "test").map((n) => n.id),
+  );
+  const stale = pending.filter((id) => !keep.has(id) && !testIds.has(id));
   if (stale.length) await LocalNotifications.cancel({ notifications: stale.map((id) => ({ id })) });
   if (desired.length) await LocalNotifications.schedule({ notifications: desired });
   await storage.set(STORE_KEY, JSON.stringify(desired.map((n) => n.id)));
   lastSignature = signature;
+}
+
+/** Switching / signing out of a profile: no alarms may survive for the old person. */
+export async function cancelAllAlarms(): Promise<void> {
+  const pending = (await LocalNotifications.getPending()).notifications;
+  if (pending.length) await LocalNotifications.cancel({ notifications: pending.map((n) => ({ id: n.id })) });
+  await storage.remove(STORE_KEY);
+  lastSignature = "";
 }
 
 /** Demo: a real alarm in a few seconds (lock the phone to hear it). */

@@ -5,12 +5,14 @@ export type Severity = "high" | "medium" | "info";
 export type DoseStatus = "upcoming" | "due_now" | "snoozed" | "taken" | "missed";
 export type Theme = "light" | "dark";
 export type VoiceLocale = "en-IN" | "hi-IN";
+export type Gender = "female" | "male" | "other" | "prefer_not_to_say";
 
 export interface User {
   id: string;
   name: string;
   preferred_name: string | null;
   age: number | null;
+  gender: Gender | null;
   role: string;
   caregiver_name: string | null;
   emergency_phone: string | null;
@@ -26,6 +28,7 @@ export interface UserCreate {
   name: string;
   preferred_name?: string | null;
   age?: number | null;
+  gender?: Gender | null;
   caregiver_name?: string | null;
   emergency_phone?: string | null;
   doctor_phone?: string | null;

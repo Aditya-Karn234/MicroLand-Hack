@@ -51,7 +51,7 @@ _SYMPTOM_RE = re.compile(
 def build_context(db: Session, user: User) -> str:
     engine = get_engine()
     lines = [
-        f"Patient: {user.preferred_name or user.name}, age {user.age or 'unknown'}",
+        f"Patient: {user.preferred_name or user.name}, age {user.age or 'unknown'}, gender {user.gender or 'not given'}",
         f"Conditions: {', '.join(user.conditions or []) or 'not listed'}",
         "Medicines:",
     ]

@@ -22,9 +22,10 @@ import { useSchedule } from "../context/ScheduleContext";
 import { useDoseNotifications } from "../hooks/useDoseNotifications";
 import { api, ApiError } from "../services/api";
 import { formatHHMM, formatTime, SLOT_LABEL } from "../lib/time";
-import type { AdherenceSummary, Medication, TimeSlot, TodayDose } from "../types/api";
+import type { AdherenceSummary, Gender, Medication, TimeSlot, TodayDose } from "../types/api";
 import { MedicationFormModal } from "../components/MedicationFormModal";
 import { PrescriptionScanButton } from "../components/PrescriptionReviewModal";
+import { GenderPicker } from "../components/GenderPicker";
 import { Button, Card, cx, Field, InlineMessage, inputCls, Modal, Spinner } from "../components/ui";
 
 function SectionTitle({ id, Icon, children }: { id: string; Icon: typeof Lock; children: string }) {
@@ -70,13 +71,18 @@ function MissedBanner({ missed }: { missed: TodayDose[] }) {
 
 function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user, setUser, requireCaregiver } = useAuth();
-  const [form, setForm] = useState({ caregiver_name: "", emergency_phone: "", doctor_phone: "", conditions: "", new_pin: "" });
+  const [form, setForm] = useState({ name: "", preferred_name: "", age: "", caregiver_name: "", emergency_phone: "", doctor_phone: "", conditions: "", new_pin: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gender, setGender] = useState<Gender | null>(null);
 
   useEffect(() => {
+    if (open && user) setGender(user.gender ?? null);
     if (open && user)
       setForm({
+        name: user.name,
+        preferred_name: user.preferred_name ?? "",
+        age: user.age ? String(user.age) : "",
         caregiver_name: user.caregiver_name ?? "",
         emergency_phone: user.emergency_phone ?? "",
         doctor_phone: user.doctor_phone ?? "",
@@ -87,6 +93,8 @@ function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void })
 
   const save = async () => {
     if (!user) return;
+    if (!form.name.trim()) return setError("Please enter the patient's name.");
+    if (form.age && !(Number(form.age) > 0 && Number(form.age) < 130)) return setError("Please enter a valid age.");
     if (form.new_pin && !/^\d{4}$/.test(form.new_pin)) return setError("The new PIN must be exactly 4 digits.");
     const token = await requireCaregiver();
     if (!token) return;
@@ -95,6 +103,10 @@ function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void })
       const updated = await api.updateProfile(
         user.id,
         {
+          name: form.name.trim(),
+          preferred_name: form.preferred_name.trim() || null,
+          age: form.age ? Number(form.age) : null,
+          gender,
           caregiver_name: form.caregiver_name || null,
           emergency_phone: form.emergency_phone || null,
           doctor_phone: form.doctor_phone || null,
@@ -131,7 +143,7 @@ function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void })
   return (
     <Modal
       open={open}
-      title="Contacts & Health"
+      title="Profile, Contacts & Health"
       onClose={onClose}
       closeLabel="Cancel"
       footer={
@@ -141,6 +153,10 @@ function ProfileModal({ open, onClose }: { open: boolean; onClose: () => void })
       }
     >
       <div className="flex flex-col gap-4">
+        {input("name", "Patient's full name")}
+        {input("preferred_name", "What should we call them?", { hint: "Shown as \"Namaste …\" — e.g. Dadaji, Amma" })}
+        {input("age", "Age", { type: "number", mode: "numeric" })}
+        <GenderPicker value={gender} onChange={setGender} />
         {input("caregiver_name", "Caregiver name", { hint: "e.g. Rahul (son)" })}
         {input("emergency_phone", "Caregiver phone", { type: "tel", mode: "tel" })}
         {input("doctor_phone", "Doctor phone", { type: "tel", mode: "tel" })}
@@ -450,13 +466,15 @@ function Unlocked() {
 
       <Card aria-labelledby="contacts" className="flex flex-col gap-3">
         <SectionTitle id="contacts" Icon={UserRound}>
-          Contacts & Health
+          Profile, Contacts & Health
         </SectionTitle>
         <dl className="m-0 grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
           <dt className="font-bold">Patient</dt>
           <dd className="m-0">
             {user.name}
+            {user.preferred_name ? ` ("${user.preferred_name}")` : ""}
             {user.age ? `, ${user.age}` : ""}
+            {user.gender && user.gender !== "prefer_not_to_say" ? `, ${user.gender[0].toUpperCase()}${user.gender.slice(1)}` : ""}
           </dd>
           <dt className="font-bold">Caregiver</dt>
           <dd className="m-0">{[user.caregiver_name, user.emergency_phone].filter(Boolean).join(" • ") || "Not set"}</dd>
@@ -466,7 +484,7 @@ function Unlocked() {
           <dd className="m-0">{user.conditions.join(", ") || "None listed"}</dd>
         </dl>
         <Button variant="outline" onClick={() => setProfileOpen(true)} icon={<Pencil aria-hidden className="size-5" />}>
-          Edit Contacts & Health
+          Edit Profile, Contacts & Health
         </Button>
       </Card>
 

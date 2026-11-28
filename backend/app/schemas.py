@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 TimeSlot = Literal["morning", "afternoon", "evening", "bedtime"]
 Severity = Literal["high", "medium", "info"]
+Gender = Literal["female", "male", "other", "prefer_not_to_say"]
 HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 DISCLAIMER = "This assistant helps organize your schedule. It is not a doctor. Always follow your prescription."
@@ -20,6 +21,7 @@ class UserBase(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     preferred_name: str | None = Field(default=None, max_length=60)
     age: int | None = Field(default=None, ge=0, le=130)
+    gender: Gender | None = None
     caregiver_name: str | None = None
     emergency_phone: str | None = None
     doctor_phone: str | None = None
@@ -51,8 +53,10 @@ class UserPreferencesUpdate(BaseModel):
 class UserProfileUpdate(BaseModel):
     """Sensitive profile fields: Caregiver Lock required."""
 
-    name: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    preferred_name: str | None = Field(default=None, max_length=60)
     age: int | None = Field(default=None, ge=0, le=130)
+    gender: Gender | None = None
     caregiver_name: str | None = None
     emergency_phone: str | None = None
     doctor_phone: str | None = None
