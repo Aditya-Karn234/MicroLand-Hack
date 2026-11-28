@@ -5,9 +5,9 @@ const config: CapacitorConfig = {
   appName: "AayuMitra",
   webDir: "dist",
   android: {
-    // Dev only: lets the app call a backend on your PC over plain http (http://<LAN-IP>:8000).
-    // Production builds point VITE_API_URL at the HTTPS Render URL.
-    allowMixedContent: true,
+    // Production talks to the HTTPS Render backend only. (USB testing via `adb reverse` uses
+    // http://localhost, which Android WebView already treats as secure.)
+    allowMixedContent: false,
   },
   plugins: {
     // Edge-to-edge + safe areas are handled by @capacitor-community/safe-area (see its Capacitor 8 docs):

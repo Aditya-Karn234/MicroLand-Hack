@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+// Release signing: the keystore lives OUTSIDE the repo. Point AAYUMITRA_KEYSTORE_PROPS at its
+// keystore.properties (default: ~/.aayumitra-release/keystore.properties). Never commit it.
+def keystorePropsFile = file(System.getenv("AAYUMITRA_KEYSTORE_PROPS") ?: "${System.getProperty('user.home')}/.aayumitra-release/keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) { keystorePropsFile.withInputStream { keystoreProps.load(it) } }
+
 android {
     namespace = "in.aayumitra.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,7 +14,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +22,30 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    buildTypes {
+    lint {
+        // Release lint needs extra libraries; skipped so release builds work offline. Run `gradlew lint` separately.
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+    signingConfigs {
         release {
+            if (keystoreProps.getProperty('storeFile')) {
+                storeFile file(keystoreProps.getProperty('storeFile'))
+                storePassword keystoreProps.getProperty('storePassword')
+                keyAlias keystoreProps.getProperty('keyAlias')
+                keyPassword keystoreProps.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // Dev only: lets a debug build talk to a backend on your PC over plain http.
+            manifestPlaceholders = [usesCleartextTraffic: "true"]
+        }
+        release {
+            // Release: HTTPS only (the live Render backend), signed with the release key.
+            manifestPlaceholders = [usesCleartextTraffic: "false"]
+            signingConfig keystoreProps.getProperty('storeFile') ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

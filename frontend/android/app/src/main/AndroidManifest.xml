@@ -1,17 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!--
-      usesCleartextTraffic: lets a dev build reach the backend on your PC (http://<LAN-IP>:8000).
-      For a release build pointed at the HTTPS Render URL, set it to false.
-    -->
+    <!-- usesCleartextTraffic: true only in debug builds (see app/build.gradle manifestPlaceholders). -->
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="${usesCleartextTraffic}"
         android:theme="@style/AppTheme">
 
         <activity

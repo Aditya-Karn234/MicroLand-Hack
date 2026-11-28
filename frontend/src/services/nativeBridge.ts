@@ -205,6 +205,25 @@ function startNativeListening(h: ListenHandlers): () => void {
   return stop;
 }
 
+/**
+ * Join speech results without repeats. Some engines (Chrome on Android) send each step of a phrase
+ * as its own cumulative result: "what" -> "what medicines" -> "what medicines do I take".
+ * A piece that starts with what we already have replaces it; one we already end with is skipped.
+ */
+export function mergeResults(results: ArrayLike<RecognitionResultLike>): string {
+  let text = "";
+  for (let i = 0; i < results.length; i++) {
+    const t = results[i][0].transcript.trim();
+    if (!t) continue;
+    const a = text.toLowerCase();
+    const b = t.toLowerCase();
+    if (!text || b.startsWith(a)) text = t;
+    else if (a.endsWith(b) || a.includes(b)) continue;
+    else text = `${text} ${t}`;
+  }
+  return text;
+}
+
 /** Starts listening; auto-stops after 2.5 s of silence. Returns a stop() function. */
 export function startListening(h: ListenHandlers): () => void {
   if (isNative()) return startNativeListening(h);
@@ -216,7 +235,9 @@ export function startListening(h: ListenHandlers): () => void {
   const rec = new Ctor();
   rec.lang = h.locale;
   rec.interimResults = true;
-  rec.continuous = true;
+  // Chrome on Android returns cumulative, repeated "final" results in continuous mode
+  // ("what", "what medicines", …) -> listen for one utterance there. Desktop keeps continuous mode.
+  rec.continuous = !/Android/i.test(navigator.userAgent);
   rec.maxAlternatives = 1;
 
   let transcript = "";
@@ -228,14 +249,7 @@ export function startListening(h: ListenHandlers): () => void {
   };
 
   rec.onresult = (e) => {
-    let finalText = "";
-    let interim = "";
-    for (let i = 0; i < e.results.length; i++) {
-      const r = e.results[i];
-      if (r.isFinal) finalText += r[0].transcript;
-      else interim += r[0].transcript;
-    }
-    transcript = (finalText + " " + interim).trim();
+    transcript = mergeResults(e.results);
     h.onPartial(transcript);
     armSilence();
   };

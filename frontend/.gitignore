@@ -5,3 +5,4 @@ dist/
 *.log
 .env.android
 .env.android.wifi
+.env.android.usb

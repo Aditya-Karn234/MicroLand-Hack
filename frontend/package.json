@@ -10,7 +10,8 @@
     "typecheck": "tsc -b",
     "android:sync": "vite build --mode android && cap sync android",
     "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "android:release": "npm run android:sync && cd android && gradlew.bat assembleRelease"
   },
   "dependencies": {
     "@capacitor-community/safe-area": "^8.0.1",
