@@ -198,9 +198,16 @@ export async function scheduleTestAlarm(d: TodayDose, inMs: number): Promise<voi
   await LocalNotifications.schedule({ notifications: [dueNotification(d, at, `test|${Date.now()}`, d.scheduled_for, "test")] });
 }
 
-export async function clearDeliveredFor(medicationId: string): Promise<void> {
+/**
+ * Remove this dose's notification(s) from the shade after it is taken / snoozed.
+ * getDeliveredNotifications() does not return `extra` on Android, so match on our deterministic ids
+ * (due, each snooze re-ring, and missed) instead.
+ */
+export async function clearDeliveredFor(dose: Pick<TodayDose, "medication_id" | "scheduled_for">): Promise<void> {
+  const base = `${dose.medication_id}|${dose.scheduled_for}`;
+  const ids = new Set([idFor(`due|${base}`), idFor(`missed|${base}`), ...[0, 1, 2, 3, 4].map((n) => idFor(`due|${base}|s${n}`))]);
   const { notifications } = await LocalNotifications.getDeliveredNotifications();
-  const mine = notifications.filter((n) => (n.extra as AlarmExtra | undefined)?.medication_id === medicationId);
+  const mine = notifications.filter((n) => ids.has(n.id));
   if (mine.length) await LocalNotifications.removeDeliveredNotifications({ notifications: mine });
 }
 

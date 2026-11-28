@@ -130,7 +130,7 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
       const res = await snooze(dose);
       if (res.ok) {
         setAlerts((prev) => prev.filter((a) => doseId(a.dose) !== doseId(dose) || a.kind === "missed"));
-        if (isNative()) void import("../services/nativeNotifications").then((n) => n.clearDeliveredFor(dose.medication_id)).catch(() => undefined);
+        if (isNative()) void import("../services/nativeNotifications").then((n) => n.clearDeliveredFor(dose)).catch(() => undefined);
       }
       return res;
     },
@@ -142,7 +142,7 @@ export function DoseNotificationProvider({ children }: { children: ReactNode }) 
       const res = await take(dose);
       if (res.ok) {
         setAlerts((prev) => prev.filter((a) => doseId(a.dose) !== doseId(dose)));
-        if (isNative()) void import("../services/nativeNotifications").then((n) => n.clearDeliveredFor(dose.medication_id)).catch(() => undefined);
+        if (isNative()) void import("../services/nativeNotifications").then((n) => n.clearDeliveredFor(dose)).catch(() => undefined);
       }
       return res;
     },
