@@ -321,3 +321,24 @@ class ParsePrescriptionRequest(BaseModel):
     content_type: Literal["image/jpeg", "image/png", "application/pdf"]
     data_base64: str = Field(min_length=8, max_length=14_500_000)  # ~10 MB decoded
     filename: str | None = Field(default=None, max_length=200)
+
+
+# ---------------------------------------------------------------- voice "ask anything" (bounded)
+class AskRequest(BaseModel):
+    user_id: uuid.UUID
+    question: str = Field(min_length=1, max_length=500)
+
+
+class AskDraft(BaseModel):
+    """LLM output for a free-form question. No warnings, no advice fields."""
+
+    answer: str = ""
+    needs_doctor: bool = False
+
+
+class AskResponse(BaseModel):
+    answer: str
+    source: Literal["ai", "rules"]
+    ai_available: bool
+    show_call_caregiver: bool = False
+    disclaimer: str = DISCLAIMER

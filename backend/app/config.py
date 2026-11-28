@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     )
 
     demo_mode: bool = True
+    # Real numbers for a live "Call Caregiver" demo go in backend/.env (git-ignored), never in code.
+    demo_caregiver_name: str = "Rahul (son)"
+    demo_caregiver_phone: str = "+919800000001"
+    demo_doctor_phone: str = "+919800000002"
 
     # Missed-dose policy (CLAUDE.md §5.2.5)
     snooze_minutes: int = 15

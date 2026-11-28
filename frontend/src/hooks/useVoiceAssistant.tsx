@@ -8,7 +8,7 @@ import { useNav } from "../context/NavContext";
 import { useSchedule, type ActionResult } from "../context/ScheduleContext";
 import { api, ApiError } from "../services/api";
 import { speak, startListening, stopSpeaking, sttAvailable, unlockAudio } from "../services/nativeBridge";
-import { offlineSymptomAnswer, routeIntent } from "../lib/intents";
+import { HELP_TEXT, offlineSymptomAnswer, routeIntent } from "../lib/intents";
 import type { TodayDose } from "../types/api";
 import { useDoseNotifications } from "./useDoseNotifications";
 
@@ -19,6 +19,8 @@ export interface VoiceResponse {
   tone: "info" | "success" | "warning";
   showCall?: boolean;
   callWho?: "caregiver" | "doctor";
+  /** Answer came from the AI helper: show the "not a doctor" note. */
+  fromAi?: boolean;
   confirm?: { label: string; dose: TodayDose; run: () => Promise<ActionResult> };
 }
 
@@ -98,6 +100,15 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
           } catch {
             const g = offlineSymptomAnswer(intent.query, rules);
             return respond({ text: g.text, tone: "warning", showCall: g.showCall });
+          }
+        }
+        case "ask": {
+          if (!user) return;
+          try {
+            const r = await api.ask(user.id, intent.query);
+            return respond({ text: r.answer, tone: r.show_call_caregiver ? "warning" : "info", showCall: r.show_call_caregiver, fromAi: r.source === "ai" });
+          } catch {
+            return respond({ text: `Sorry, I did not understand. ${HELP_TEXT}`, tone: "info" });
           }
         }
         case "refill": {

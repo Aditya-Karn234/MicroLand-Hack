@@ -16,7 +16,9 @@ export type Intent =
   | { kind: "symptom"; query: string }
   | { kind: "refill"; query: string; conditionTag: string | null; names: string[] }
   | { kind: "plan"; query: string }
-  | { kind: "call"; who: "caregiver" | "doctor"; text: string };
+  | { kind: "call"; who: "caregiver" | "doctor"; text: string }
+  /** Not a built-in question: ask the bounded AI (online only), else show help. */
+  | { kind: "ask"; query: string };
 
 const RX = {
   call: /\b(call|phone|ring|dial)\b|\bi need help\b|\bhelp me\b|\bemergency\b|\bmadad\b/,
@@ -232,8 +234,8 @@ export function routeIntent(raw: string, doses: TodayDose[], rules: SafetyRules 
   if (RX.precaution.test(text)) {
     const answer = precautionAnswer(text, m.filtered ? m.doses : doses, rules);
     if (answer) return { kind: "answer", text: answer, showCall: false };
-    return { kind: "answer", text: "I don't have safe information about that. Please ask your doctor or pharmacist.", showCall: true };
+    return { kind: "ask", query: raw };
   }
 
-  return { kind: "answer", text: `Sorry, I did not understand. ${HELP_TEXT}` };
+  return { kind: "ask", query: raw };
 }

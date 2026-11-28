@@ -63,9 +63,9 @@ def seed(db: Session = Depends(get_db)):
         preferred_name="Dadaji",
         age=72,
         caregiver_pin_hash=hash_pin(DEMO_PIN),
-        caregiver_name="Rahul (son)",
-        emergency_phone="+919800000001",
-        doctor_phone="+919800000002",
+        caregiver_name=get_settings().demo_caregiver_name,
+        emergency_phone=get_settings().demo_caregiver_phone,
+        doctor_phone=get_settings().demo_doctor_phone,
         conditions=["BP", "Diabetes"],
         created_at=now - timedelta(days=6),
     )

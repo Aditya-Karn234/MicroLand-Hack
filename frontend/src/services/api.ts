@@ -128,6 +128,12 @@ export const api = {
   // ai
   planSchedule: (userId: string, text: string, source: "voice_goal" | "text_goal") =>
     request<AIPlanResponse>("/ai/plan-schedule", { method: "POST", body: { user_id: userId, text, source }, timeoutMs: 30000 }),
+  ask: (userId: string, question: string) =>
+    request<{ answer: string; source: "ai" | "rules"; ai_available: boolean; show_call_caregiver: boolean; disclaimer: string }>("/ai/ask", {
+      method: "POST",
+      body: { user_id: userId, question },
+      timeoutMs: 20000,
+    }),
   parsePrescription: (userId: string, contentType: string, base64: string, filename?: string) =>
     request<AIPlanResponse>("/ai/parse-prescription", {
       method: "POST",

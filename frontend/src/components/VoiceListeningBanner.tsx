@@ -53,6 +53,9 @@ export function VoiceListeningBanner() {
             <div aria-live="assertive" className={cx("rounded-2xl border-2 p-4 text-[1.2em] font-bold", TONE[v.response.tone])}>
               {v.response.text}
             </div>
+            {v.response.fromAi && (
+              <p className="m-0 text-ink-2">AI helper answer from your medicine list. It is not a doctor. Always follow your prescription.</p>
+            )}
 
             {v.response.confirm ? (
               <div className="grid gap-3 sm:grid-cols-2">

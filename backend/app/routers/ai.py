@@ -15,11 +15,13 @@ from app.schemas import (
     AIPlanResponse,
     ApprovePlanRequest,
     ApprovePlanResponse,
+    AskRequest,
+    AskResponse,
     ParsePrescriptionRequest,
     PlanScheduleRequest,
 )
 from app.security import caregiver_user_id, ensure_same_user, friendly_error
-from app.services import ai_agent
+from app.services import ai_agent, ask_agent
 from app.services.dose_service import active_medications, get_user_or_404, medication_out
 from app.services.safety_engine import get_engine
 
@@ -189,3 +191,10 @@ def audit_logs(
         )
         for r in rows
     ]
+
+
+@router.post("/ask", response_model=AskResponse)
+def ask(body: AskRequest, db: Session = Depends(get_db)):
+    """Voice fallback for questions the on-device intents don't cover. Read-only, grounded, guarded."""
+    user = get_user_or_404(db, body.user_id)
+    return ask_agent.ask(db, user, body.question.strip())
