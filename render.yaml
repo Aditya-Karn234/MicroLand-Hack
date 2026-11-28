@@ -7,6 +7,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free
+    region: singapore   # closest Render region to India
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
@@ -27,5 +28,6 @@ services:
 databases:
   - name: aayumitra-db
     plan: free
+    region: singapore
     databaseName: aayumitra
     user: aayumitra
