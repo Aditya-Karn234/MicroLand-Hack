@@ -373,6 +373,16 @@ export async function biometricAvailable(): Promise<boolean> {
   }
 }
 
+/** Phone has a fingerprint/face sensor set up (even if fingerprint unlock isn't enabled for the app yet). */
+export async function biometricHardwareReady(): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    return (await NativeBiometric.isAvailable()).isAvailable;
+  } catch {
+    return false;
+  }
+}
+
 /** After a successful PIN unlock, keep the PIN in the Android Keystore for fingerprint unlock. */
 export async function rememberPinForBiometric(userId: string, pin: string): Promise<void> {
   if (!isNative()) return;

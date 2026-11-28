@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Delete, Fingerprint, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { ApiError } from "../services/api";
-import { biometricAvailable, biometricPin, forgetBiometricPin, rememberPinForBiometric } from "../services/nativeBridge";
+import { biometricAvailable, biometricHardwareReady, biometricPin, forgetBiometricPin, rememberPinForBiometric } from "../services/nativeBridge";
 import { Button, cx, Modal } from "./ui";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "back"] as const;
@@ -17,6 +17,7 @@ export function CaregiverLockModal() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [bio, setBio] = useState(false);
+  const [bioHint, setBioHint] = useState(false);
 
   const submit = async (value: string, viaBiometric = false) => {
     setBusy(true);
@@ -50,6 +51,7 @@ export function CaregiverLockModal() {
     if (!lockModalOpen) return;
     setPin("");
     setError(null);
+    void biometricHardwareReady().then(setBioHint);
     void biometricAvailable().then((ok) => {
       setBio(ok);
       if (ok) void tryBiometric(); // offer fingerprint straight away
@@ -108,6 +110,9 @@ export function CaregiverLockModal() {
           ))}
         </div>
 
+        {!bio && bioHint && (
+          <p className="m-0 text-center text-ink-2">Fingerprint unlock turns on after you unlock once with the PIN.</p>
+        )}
         {bio && (
           <Button variant="outline" full onClick={() => void tryBiometric()} icon={<Fingerprint aria-hidden className="size-6" />}>
             Use Fingerprint
