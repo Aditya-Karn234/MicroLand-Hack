@@ -1,0 +1,607 @@
+{
+  "version": "2026-11-28",
+  "notice": "Curated hackathon rule set for common Indian geriatric BP / diabetes / heart medicines. Deterministic lookup only. Not a substitute for a doctor or pharmacist.",
+
+  "class_labels": {
+    "ccb": "blood pressure medicine (calcium channel blocker)",
+    "arb": "blood pressure medicine (ARB)",
+    "ace_inhibitor": "blood pressure medicine (ACE inhibitor)",
+    "beta_blocker": "heart / blood pressure medicine (beta blocker)",
+    "thiazide_diuretic": "water pill (thiazide)",
+    "loop_diuretic": "water pill (loop diuretic)",
+    "potassium_sparing_diuretic": "water pill (potassium-sparing)",
+    "biguanide": "diabetes medicine (metformin)",
+    "sulfonylurea": "diabetes medicine (sulfonylurea)",
+    "dpp4_inhibitor": "diabetes medicine (DPP-4)",
+    "statin": "cholesterol medicine (statin)",
+    "antiplatelet": "blood thinner (antiplatelet)",
+    "anticoagulant": "blood thinner (anticoagulant)",
+    "nsaid": "painkiller (NSAID)",
+    "analgesic": "painkiller / fever medicine",
+    "ppi": "acidity medicine",
+    "thyroid_hormone": "thyroid medicine",
+    "calcium_supplement": "calcium supplement",
+    "iron_supplement": "iron supplement",
+    "potassium_supplement": "potassium supplement",
+    "benzodiazepine": "sleep / anxiety medicine (benzodiazepine)",
+    "z_drug": "sleeping pill",
+    "first_gen_antihistamine": "allergy / cold medicine (drowsy type)"
+  },
+
+  "class_groups": {
+    "antihypertensive": ["ccb", "arb", "ace_inhibitor", "beta_blocker", "thiazide_diuretic", "loop_diuretic", "potassium_sparing_diuretic"],
+    "raas_blocker": ["arb", "ace_inhibitor"],
+    "potassium_raising": ["potassium_sparing_diuretic", "potassium_supplement"],
+    "bleeding_risk": ["antiplatelet", "anticoagulant"],
+    "hypoglycemia_risk": ["sulfonylurea"],
+    "sedative": ["benzodiazepine", "z_drug", "first_gen_antihistamine"],
+    "mineral_binder": ["calcium_supplement", "iron_supplement"]
+  },
+
+  "drugs": {
+    "amlodipine": {
+      "display_name": "Amlodipine",
+      "aliases": ["amlong", "amlopres", "stamlo", "amlodac", "norvasc"],
+      "class": "ccb",
+      "condition_tag": "BP",
+      "default_time": "08:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "BP-AML-01", "severity": "info", "title": "Stand Up Slowly",
+         "detail": "This blood pressure medicine can make you dizzy if you stand up quickly. Sit for a moment before standing. If dizziness keeps happening, tell your doctor."},
+        {"rule_id": "BP-AML-02", "severity": "info", "title": "Ankle Swelling",
+         "detail": "Some people notice swollen ankles. Do not stop the medicine on your own. Tell your doctor or pharmacist if you see swelling."}
+      ]
+    },
+    "telmisartan": {
+      "display_name": "Telmisartan",
+      "aliases": ["telma", "telmikind", "telsartan", "micardis"],
+      "class": "arb",
+      "condition_tag": "BP",
+      "default_time": "08:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "BP-TEL-01", "severity": "info", "title": "Stand Up Slowly",
+         "detail": "This blood pressure medicine can cause dizziness, especially when standing up. Rise slowly and drink enough water."},
+        {"rule_id": "BP-TEL-02", "severity": "medium", "title": "Salt Substitutes and Potassium",
+         "detail": "Do not use low-sodium salt substitutes or potassium tablets unless your doctor says it is okay. They can raise potassium too much with this medicine."}
+      ]
+    },
+    "losartan": {
+      "display_name": "Losartan",
+      "aliases": ["losar", "repace", "losacar", "cozaar"],
+      "class": "arb",
+      "condition_tag": "BP",
+      "default_time": "08:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "BP-LOS-01", "severity": "medium", "title": "Salt Substitutes and Potassium",
+         "detail": "Do not use low-sodium salt substitutes or potassium tablets unless your doctor says it is okay."}
+      ]
+    },
+    "ramipril": {
+      "display_name": "Ramipril",
+      "aliases": ["cardace", "ramistar", "altace"],
+      "class": "ace_inhibitor",
+      "condition_tag": "BP",
+      "default_time": "08:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "BP-RAM-01", "severity": "info", "title": "Dry Cough",
+         "detail": "Some people get a dry, tickly cough with this medicine. Do not stop it on your own. Tell your doctor if the cough bothers you."},
+        {"rule_id": "BP-RAM-02", "severity": "high", "title": "Swelling of Face or Lips",
+         "detail": "If your lips, tongue or face swell, or you find it hard to breathe, get emergency help right away and call your caregiver."}
+      ]
+    },
+    "enalapril": {
+      "display_name": "Enalapril",
+      "aliases": ["envas", "enam", "vasotec"],
+      "class": "ace_inhibitor",
+      "condition_tag": "BP",
+      "default_time": "08:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "BP-ENA-01", "severity": "info", "title": "Dry Cough",
+         "detail": "Some people get a dry cough with this medicine. Do not stop it on your own. Tell your doctor."}
+      ]
+    },
+    "metoprolol": {
+      "display_name": "Metoprolol",
+      "aliases": ["metolar", "met xl", "metxl", "starpress", "betaloc", "lopressor"],
+      "class": "beta_blocker",
+      "condition_tag": "BP",
+      "default_time": "08:00",
+      "meal_instruction": "Take with or right after food",
+      "rules": [
+        {"rule_id": "BP-MET-01", "severity": "high", "title": "Do Not Stop Suddenly",
+         "detail": "Stopping this heart medicine suddenly can be dangerous. Never stop it unless your doctor tells you how."},
+        {"rule_id": "BP-MET-02", "severity": "info", "title": "Tiredness or Slow Pulse",
+         "detail": "If you feel very tired, faint, or your pulse feels very slow, sit down and call your doctor or caregiver."}
+      ]
+    },
+    "atenolol": {
+      "display_name": "Atenolol",
+      "aliases": ["aten", "tenormin", "betacard"],
+      "class": "beta_blocker",
+      "condition_tag": "BP",
+      "default_time": "08:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "BP-ATE-01", "severity": "high", "title": "Do Not Stop Suddenly",
+         "detail": "Stopping this heart medicine suddenly can be dangerous. Never stop it unless your doctor tells you how."}
+      ]
+    },
+    "hydrochlorothiazide": {
+      "display_name": "Hydrochlorothiazide",
+      "aliases": ["hctz", "aquazide", "hydrazide"],
+      "class": "thiazide_diuretic",
+      "condition_tag": "BP",
+      "default_time": "08:00",
+      "meal_instruction": "Take in the morning",
+      "rules": [
+        {"rule_id": "BP-HCT-01", "severity": "info", "title": "Take It in the Morning",
+         "detail": "This water pill makes you pass urine more often. Taking it in the morning helps you sleep through the night."},
+        {"rule_id": "BP-HCT-02", "severity": "medium", "title": "Drink Enough Water",
+         "detail": "In hot weather or with vomiting or loose motions, you can lose too much water. Call your doctor if you feel weak or very dizzy."}
+      ]
+    },
+    "chlorthalidone": {
+      "display_name": "Chlorthalidone",
+      "aliases": ["thalizide", "ctd"],
+      "class": "thiazide_diuretic",
+      "condition_tag": "BP",
+      "default_time": "08:00",
+      "meal_instruction": "Take in the morning",
+      "rules": [
+        {"rule_id": "BP-CHL-01", "severity": "info", "title": "Take It in the Morning",
+         "detail": "This water pill makes you pass urine more often. Taking it in the morning helps you sleep through the night."}
+      ]
+    },
+    "furosemide": {
+      "display_name": "Furosemide",
+      "aliases": ["lasix", "frusemide", "frusenex"],
+      "class": "loop_diuretic",
+      "condition_tag": "Heart",
+      "default_time": "08:00",
+      "meal_instruction": "Take in the morning",
+      "rules": [
+        {"rule_id": "HF-FUR-01", "severity": "medium", "title": "Strong Water Pill",
+         "detail": "This is a strong water pill. Take it in the morning. Call your doctor if you feel very weak, dizzy, or have muscle cramps."}
+      ]
+    },
+    "spironolactone": {
+      "display_name": "Spironolactone",
+      "aliases": ["aldactone"],
+      "class": "potassium_sparing_diuretic",
+      "condition_tag": "Heart",
+      "default_time": "08:00",
+      "meal_instruction": "Take with food",
+      "rules": [
+        {"rule_id": "HF-SPI-01", "severity": "medium", "title": "Potassium Level",
+         "detail": "This medicine can raise potassium. Avoid salt substitutes and potassium tablets unless your doctor approves. Your doctor may check your blood regularly."}
+      ]
+    },
+    "metformin": {
+      "display_name": "Metformin",
+      "aliases": ["glycomet", "glucophage", "gluconorm", "obimet", "glyciphage"],
+      "class": "biguanide",
+      "condition_tag": "Diabetes",
+      "default_time": "08:00",
+      "meal_instruction": "Take with breakfast",
+      "rules": [
+        {"rule_id": "DM-MET-01", "severity": "medium", "title": "Take With Food",
+         "detail": "Metformin should be taken with food to avoid stomach upset. Do not take it on an empty stomach."},
+        {"rule_id": "DM-MET-02", "severity": "medium", "title": "Before Scans or Surgery",
+         "detail": "Tell the doctor you take Metformin before any scan with dye (contrast) or any surgery. They may ask you to pause it for a short time."}
+      ]
+    },
+    "glimepiride": {
+      "display_name": "Glimepiride",
+      "aliases": ["amaryl", "glimy", "glimisave", "zoryl"],
+      "class": "sulfonylurea",
+      "condition_tag": "Diabetes",
+      "default_time": "08:00",
+      "meal_instruction": "Take just before breakfast",
+      "beers": true,
+      "rules": [
+        {"rule_id": "DM-GLM-01", "severity": "high", "title": "Low Sugar Risk — Do Not Skip Meals",
+         "detail": "This diabetes medicine can make your sugar go too low, especially if you skip a meal. If you feel shaky, sweaty or confused, eat or drink something sweet and call your caregiver."}
+      ]
+    },
+    "gliclazide": {
+      "display_name": "Gliclazide",
+      "aliases": ["diamicron", "glizid", "reclide"],
+      "class": "sulfonylurea",
+      "condition_tag": "Diabetes",
+      "default_time": "08:00",
+      "meal_instruction": "Take with breakfast",
+      "rules": [
+        {"rule_id": "DM-GLZ-01", "severity": "high", "title": "Low Sugar Risk — Do Not Skip Meals",
+         "detail": "This diabetes medicine can make your sugar go too low if you skip a meal. If you feel shaky, sweaty or confused, eat or drink something sweet and call your caregiver."}
+      ]
+    },
+    "glibenclamide": {
+      "display_name": "Glibenclamide",
+      "aliases": ["glyburide", "daonil", "euglucon"],
+      "class": "sulfonylurea",
+      "condition_tag": "Diabetes",
+      "default_time": "08:00",
+      "meal_instruction": "Take with breakfast",
+      "beers": true,
+      "rules": [
+        {"rule_id": "DM-GLB-01", "severity": "high", "title": "Long-Acting Low Sugar Risk",
+         "detail": "This older diabetes medicine can cause long-lasting low sugar in older adults. Ask your doctor if it is still the right choice for you."}
+      ]
+    },
+    "sitagliptin": {
+      "display_name": "Sitagliptin",
+      "aliases": ["januvia", "istavel", "zita"],
+      "class": "dpp4_inhibitor",
+      "condition_tag": "Diabetes",
+      "default_time": "08:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "DM-SIT-01", "severity": "info", "title": "Severe Stomach Pain",
+         "detail": "If you get severe stomach pain that does not go away, stop eating and call your doctor right away."}
+      ]
+    },
+    "vildagliptin": {
+      "display_name": "Vildagliptin",
+      "aliases": ["galvus", "jalra", "zomelis"],
+      "class": "dpp4_inhibitor",
+      "condition_tag": "Diabetes",
+      "default_time": "08:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "DM-VIL-01", "severity": "info", "title": "Liver Check",
+         "detail": "Your doctor may check your liver with a blood test. Tell them if you notice yellow eyes or dark urine."}
+      ]
+    },
+    "atorvastatin": {
+      "display_name": "Atorvastatin",
+      "aliases": ["atorva", "lipitor", "storvas", "aztor", "tonact"],
+      "class": "statin",
+      "condition_tag": "Cholesterol",
+      "default_time": "21:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "CH-ATO-01", "severity": "medium", "title": "Unexplained Muscle Pain",
+         "detail": "If you get muscle pain or weakness that you cannot explain, tell your doctor. Do not stop the medicine on your own."}
+      ]
+    },
+    "rosuvastatin": {
+      "display_name": "Rosuvastatin",
+      "aliases": ["rosuvas", "crestor", "rozavel", "rosulip"],
+      "class": "statin",
+      "condition_tag": "Cholesterol",
+      "default_time": "21:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "CH-ROS-01", "severity": "medium", "title": "Unexplained Muscle Pain",
+         "detail": "If you get muscle pain or weakness that you cannot explain, tell your doctor. Do not stop the medicine on your own."}
+      ]
+    },
+    "aspirin": {
+      "display_name": "Aspirin (low dose)",
+      "aliases": ["ecosprin", "disprin", "loprin", "acetylsalicylic acid"],
+      "class": "antiplatelet",
+      "condition_tag": "Heart",
+      "default_time": "13:00",
+      "meal_instruction": "Take after food",
+      "rules": [
+        {"rule_id": "HT-ASP-01", "severity": "medium", "title": "Bleeding Signs",
+         "detail": "This blood thinner can cause easy bruising or bleeding. Call your doctor if you see black stools, blood in urine, or vomit that looks like coffee grounds."}
+      ]
+    },
+    "clopidogrel": {
+      "display_name": "Clopidogrel",
+      "aliases": ["clopilet", "deplatt", "plavix", "clavix"],
+      "class": "antiplatelet",
+      "condition_tag": "Heart",
+      "default_time": "13:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "HT-CLO-01", "severity": "high", "title": "Do Not Stop Before Asking",
+         "detail": "Do not stop this blood thinner on your own, even before a dental or other procedure. Ask your heart doctor first."}
+      ]
+    },
+    "warfarin": {
+      "display_name": "Warfarin",
+      "aliases": ["warf", "coumadin", "uniwarfin"],
+      "class": "anticoagulant",
+      "condition_tag": "Heart",
+      "default_time": "18:00",
+      "meal_instruction": "Take at the same time every evening",
+      "rules": [
+        {"rule_id": "AC-WAR-01", "severity": "high", "title": "Regular Blood Tests (INR)",
+         "detail": "Warfarin needs regular INR blood tests. Many medicines, herbal products and big diet changes affect it. Always ask your doctor or pharmacist before starting anything new."}
+      ]
+    },
+    "ibuprofen": {
+      "display_name": "Ibuprofen",
+      "aliases": ["brufen", "combiflam", "ibugesic", "advil"],
+      "class": "nsaid",
+      "condition_tag": "Pain",
+      "default_time": "13:00",
+      "meal_instruction": "Take after food",
+      "beers": true,
+      "rules": [
+        {"rule_id": "PN-IBU-01", "severity": "high", "title": "Painkiller Caution for Older Adults",
+         "detail": "Painkillers like Ibuprofen can upset the stomach, harm the kidneys, and raise blood pressure in older adults. Use only if your doctor or pharmacist says it is okay."}
+      ]
+    },
+    "diclofenac": {
+      "display_name": "Diclofenac",
+      "aliases": ["voveran", "voltaren", "dynapar", "reactin"],
+      "class": "nsaid",
+      "condition_tag": "Pain",
+      "default_time": "13:00",
+      "meal_instruction": "Take after food",
+      "beers": true,
+      "rules": [
+        {"rule_id": "PN-DIC-01", "severity": "high", "title": "Painkiller Caution for Older Adults",
+         "detail": "Painkillers like Diclofenac can harm the stomach, kidneys and heart in older adults. Use only if your doctor or pharmacist says it is okay."}
+      ]
+    },
+    "naproxen": {
+      "display_name": "Naproxen",
+      "aliases": ["naprosyn", "xenobid"],
+      "class": "nsaid",
+      "condition_tag": "Pain",
+      "default_time": "13:00",
+      "meal_instruction": "Take after food",
+      "beers": true,
+      "rules": [
+        {"rule_id": "PN-NAP-01", "severity": "high", "title": "Painkiller Caution for Older Adults",
+         "detail": "Painkillers like Naproxen can harm the stomach and kidneys and raise blood pressure in older adults. Use only if your doctor or pharmacist says it is okay."}
+      ]
+    },
+    "paracetamol": {
+      "display_name": "Paracetamol",
+      "aliases": ["acetaminophen", "crocin", "dolo", "calpol", "pacimol", "tylenol"],
+      "class": "analgesic",
+      "condition_tag": "Pain",
+      "default_time": "13:00",
+      "meal_instruction": "Can be taken with or without food",
+      "rules": [
+        {"rule_id": "PN-PCM-01", "severity": "medium", "title": "Do Not Take Extra",
+         "detail": "Many cold and pain medicines already contain paracetamol. Taking too much can harm the liver. Ask your pharmacist how much is safe for you each day."}
+      ]
+    },
+    "pantoprazole": {
+      "display_name": "Pantoprazole",
+      "aliases": ["pan", "pantocid", "pantop", "protonix"],
+      "class": "ppi",
+      "condition_tag": "Acidity",
+      "default_time": "07:30",
+      "meal_instruction": "Take 30 minutes before breakfast",
+      "rules": [
+        {"rule_id": "GI-PAN-01", "severity": "info", "title": "Before Breakfast",
+         "detail": "This acidity medicine works best on an empty stomach, about 30 minutes before breakfast."}
+      ]
+    },
+    "omeprazole": {
+      "display_name": "Omeprazole",
+      "aliases": ["omez", "prilosec", "ocid"],
+      "class": "ppi",
+      "condition_tag": "Acidity",
+      "default_time": "07:30",
+      "meal_instruction": "Take 30 minutes before breakfast",
+      "rules": [
+        {"rule_id": "GI-OME-01", "severity": "info", "title": "Before Breakfast",
+         "detail": "This acidity medicine works best on an empty stomach, about 30 minutes before breakfast."}
+      ]
+    },
+    "levothyroxine": {
+      "display_name": "Levothyroxine",
+      "aliases": ["thyronorm", "eltroxin", "thyrox", "synthroid", "thyroxine"],
+      "class": "thyroid_hormone",
+      "condition_tag": "Thyroid",
+      "default_time": "06:30",
+      "meal_instruction": "Take on an empty stomach, 30–60 minutes before breakfast",
+      "rules": [
+        {"rule_id": "TH-LEV-01", "severity": "medium", "title": "Empty Stomach, Same Time Daily",
+         "detail": "Take thyroid medicine with plain water on an empty stomach, 30 to 60 minutes before breakfast or tea."}
+      ]
+    },
+    "calcium carbonate": {
+      "display_name": "Calcium",
+      "aliases": ["calcium", "shelcal", "calcimax", "cipcal", "calcium + vitamin d3"],
+      "class": "calcium_supplement",
+      "condition_tag": "Bones",
+      "default_time": "14:00",
+      "meal_instruction": "Take after food",
+      "rules": []
+    },
+    "ferrous sulfate": {
+      "display_name": "Iron",
+      "aliases": ["iron", "ferrous sulphate", "fefol", "livogen", "autrin"],
+      "class": "iron_supplement",
+      "condition_tag": "Anaemia",
+      "default_time": "11:00",
+      "meal_instruction": "Take between meals unless it upsets your stomach",
+      "rules": []
+    },
+    "potassium chloride": {
+      "display_name": "Potassium Chloride",
+      "aliases": ["potklor", "k-cl", "kcl"],
+      "class": "potassium_supplement",
+      "condition_tag": "Supplement",
+      "default_time": "13:00",
+      "meal_instruction": "Take after food with a full glass of water",
+      "rules": []
+    },
+    "alprazolam": {
+      "display_name": "Alprazolam",
+      "aliases": ["alprax", "restyl", "xanax", "trika"],
+      "class": "benzodiazepine",
+      "condition_tag": "Sleep / Anxiety",
+      "default_time": "22:00",
+      "meal_instruction": "Take at bedtime as prescribed",
+      "beers": true,
+      "rules": [
+        {"rule_id": "CNS-ALP-01", "severity": "high", "title": "Falls and Confusion Risk",
+         "detail": "This medicine can cause drowsiness, confusion and falls in older adults. Never take extra. Ask your doctor whether it is still needed."}
+      ]
+    },
+    "clonazepam": {
+      "display_name": "Clonazepam",
+      "aliases": ["clonotril", "rivotril", "lonazep", "klonopin"],
+      "class": "benzodiazepine",
+      "condition_tag": "Sleep / Anxiety",
+      "default_time": "22:00",
+      "meal_instruction": "Take at bedtime as prescribed",
+      "beers": true,
+      "rules": [
+        {"rule_id": "CNS-CLZ-01", "severity": "high", "title": "Falls and Confusion Risk",
+         "detail": "This medicine can cause drowsiness, confusion and falls in older adults. Never take extra. Ask your doctor whether it is still needed."}
+      ]
+    },
+    "zolpidem": {
+      "display_name": "Zolpidem",
+      "aliases": ["zolfresh", "nitrest", "ambien"],
+      "class": "z_drug",
+      "condition_tag": "Sleep",
+      "default_time": "22:00",
+      "meal_instruction": "Take right at bedtime",
+      "beers": true,
+      "rules": [
+        {"rule_id": "CNS-ZOL-01", "severity": "high", "title": "Night-Time Falls Risk",
+         "detail": "This sleeping pill raises the risk of falls at night in older adults. Keep a light on and ask your doctor whether it is still needed."}
+      ]
+    },
+    "chlorpheniramine": {
+      "display_name": "Chlorpheniramine",
+      "aliases": ["chlorphenamine", "cpm", "piriton"],
+      "class": "first_gen_antihistamine",
+      "condition_tag": "Allergy",
+      "default_time": "21:00",
+      "meal_instruction": "Can be taken with or without food",
+      "beers": true,
+      "rules": [
+        {"rule_id": "CNS-CPM-01", "severity": "high", "title": "Drowsy Allergy Medicine",
+         "detail": "This allergy medicine can cause confusion, constipation and trouble passing urine in older adults. Ask your pharmacist for a safer non-drowsy option."}
+      ]
+    },
+    "diphenhydramine": {
+      "display_name": "Diphenhydramine",
+      "aliases": ["benadryl"],
+      "class": "first_gen_antihistamine",
+      "condition_tag": "Allergy",
+      "default_time": "21:00",
+      "meal_instruction": "Can be taken with or without food",
+      "beers": true,
+      "rules": [
+        {"rule_id": "CNS-DPH-01", "severity": "high", "title": "Drowsy Allergy / Cough Medicine",
+         "detail": "This medicine can cause confusion and falls in older adults. Ask your pharmacist for a safer option."}
+      ]
+    }
+  },
+
+  "geriatric_rule": {
+    "rule_id": "GER-BEERS-01",
+    "severity": "high",
+    "title": "Extra Caution for Older Adults",
+    "detail": "{drug} is on the list of medicines that need extra care in people over 65. Please ask your doctor or pharmacist if it is still the best choice."
+  },
+
+  "interaction_rules": [
+    {"rule_id": "BP-NSAID-01", "severity": "high",
+     "when_all": [{"group": "antihypertensive"}, {"class": "nsaid"}],
+     "title": "Painkiller Interaction",
+     "detail": "Avoid over-the-counter painkillers like Ibuprofen or Diclofenac with blood pressure medicines unless your doctor or pharmacist approves. They can raise blood pressure and strain the kidneys."},
+    {"rule_id": "BLEED-NSAID-01", "severity": "high",
+     "when_all": [{"group": "bleeding_risk"}, {"class": "nsaid"}],
+     "title": "Bleeding Risk",
+     "detail": "Taking a painkiller like Ibuprofen together with a blood thinner increases the chance of stomach bleeding. Ask your doctor or pharmacist for a safer painkiller."},
+    {"rule_id": "BLEED-DUAL-01", "severity": "high",
+     "when_all": [{"class": "anticoagulant"}, {"class": "antiplatelet"}],
+     "title": "Two Blood Thinners",
+     "detail": "You are taking two kinds of blood thinners. This can be on purpose, but it raises bleeding risk. Please confirm with your doctor that both are needed."},
+    {"rule_id": "K-RAAS-01", "severity": "high",
+     "when_all": [{"group": "raas_blocker"}, {"group": "potassium_raising"}],
+     "title": "Potassium Can Get Too High",
+     "detail": "This combination can raise potassium in the blood. Ask your doctor whether you need regular blood tests."},
+    {"rule_id": "RAAS-DUAL-01", "severity": "high",
+     "when_all": [{"class": "ace_inhibitor"}, {"class": "arb"}],
+     "title": "Two Similar BP Medicines",
+     "detail": "ACE inhibitors and ARBs are usually not taken together. Please confirm this with your doctor."},
+    {"rule_id": "CLO-PPI-01", "severity": "medium",
+     "when_all": [{"drug": "clopidogrel"}, {"drug": "omeprazole"}],
+     "title": "Acidity Medicine May Weaken Blood Thinner",
+     "detail": "Omeprazole may make Clopidogrel work less well. Ask your doctor or pharmacist whether a different acidity medicine is better."},
+    {"rule_id": "TH-MIN-01", "severity": "medium",
+     "when_all": [{"class": "thyroid_hormone"}, {"group": "mineral_binder"}],
+     "title": "Keep Thyroid Pill Apart From Calcium / Iron",
+     "detail": "Calcium and iron stop the thyroid medicine from working well. Take them at least 4 hours apart. Confirm the timing with your pharmacist."},
+    {"rule_id": "DM-BB-01", "severity": "medium",
+     "when_all": [{"group": "hypoglycemia_risk"}, {"class": "beta_blocker"}],
+     "title": "Low Sugar Signs May Be Hidden",
+     "detail": "Your heart medicine can hide the shaky feeling of low sugar. Check your sugar if you feel sweaty, confused or unwell, and ask your doctor about it."}
+  ],
+
+  "count_rules": [
+    {"rule_id": "CNS-FALL-01", "severity": "high",
+     "group": "sedative", "min_distinct": 2,
+     "title": "Several Drowsy Medicines",
+     "detail": "More than one medicine here can make you drowsy. Together they raise the risk of confusion and falls. Ask your doctor or pharmacist to review them."}
+  ],
+
+  "duplicate_rule": {
+    "rule_id": "DUP-CLASS-01",
+    "severity": "high",
+    "title": "Possible Double Medicine",
+    "detail": "{drugs} are both {label}. Taking two of the same kind may be a mistake. Please check with your doctor or pharmacist."
+  },
+
+  "condition_rules": [
+    {"rule_id": "COND-BP-NSAID-01", "severity": "high",
+     "condition": "BP", "when": {"class": "nsaid"},
+     "title": "Painkiller and High Blood Pressure",
+     "detail": "You have high blood pressure. Painkillers like Ibuprofen can raise it further. Ask your doctor or pharmacist before taking one."},
+    {"rule_id": "COND-KID-NSAID-01", "severity": "high",
+     "condition": "Kidney", "when": {"class": "nsaid"},
+     "title": "Painkiller and Kidney Problems",
+     "detail": "Painkillers like Ibuprofen can harm weak kidneys. Ask your doctor before taking one."},
+    {"rule_id": "COND-KID-MET-01", "severity": "high",
+     "condition": "Kidney", "when": {"drug": "metformin"},
+     "title": "Metformin and Kidney Problems",
+     "detail": "Metformin dose depends on how well your kidneys work. Ask your doctor to confirm your dose is right."}
+  ],
+
+  "unverified_rule": {
+    "rule_id": "UNVERIFIED-01",
+    "severity": "high",
+    "title": "Unverified Medication",
+    "detail": "Unverified Medication — {drug} is not in our local safety database. Please confirm schedule and interactions with your doctor or pharmacist."
+  },
+
+  "scope_rule": {
+    "rule_id": "SCOPE-01",
+    "severity": "high",
+    "title": "Dose Changes Need Your Doctor",
+    "detail": "AayuMitra cannot start, stop or change a medicine or its dose. Please ask your doctor or pharmacist about this."
+  },
+
+  "symptom_guidance": [
+    {"rule_id": "SX-DIZZY-01", "keywords": ["dizzy", "dizziness", "chakkar", "lightheaded", "light headed", "giddy"],
+     "groups": ["antihypertensive"],
+     "text": "Blood pressure pills can sometimes cause dizziness when standing up quickly. Please sit down, drink some water, and call your doctor or caregiver.",
+     "show_call_caregiver": true},
+    {"rule_id": "SX-SHAKY-01", "keywords": ["shaky", "sweaty", "sweating", "trembling", "low sugar", "hypo"],
+     "groups": ["hypoglycemia_risk"], "classes": ["biguanide", "dpp4_inhibitor"],
+     "text": "Feeling shaky or sweaty can be a sign of low sugar. If you can, check your sugar. Eat or drink something sweet and call your caregiver.",
+     "show_call_caregiver": true},
+    {"rule_id": "SX-STOMACH-01", "keywords": ["stomach", "nausea", "vomit", "acidity", "upset"],
+     "classes": ["biguanide", "nsaid", "antiplatelet"],
+     "text": "Some medicines can upset the stomach. Taking them with food often helps. If you have strong pain, black stools, or vomiting, call your doctor or caregiver.",
+     "show_call_caregiver": true},
+    {"rule_id": "SX-BLEED-01", "keywords": ["bleeding", "blood", "bruise", "bruising", "black stool"],
+     "groups": ["bleeding_risk"],
+     "text": "Unusual bleeding or bruising can happen with blood thinners. Please call your doctor or caregiver now.",
+     "show_call_caregiver": true},
+    {"rule_id": "SX-EMERGENCY-01", "keywords": ["chest pain", "can't breathe", "cannot breathe", "breathless", "fainted", "unconscious", "swelling of face", "swollen lips"],
+     "text": "This could be serious. Please call emergency help (108) or your caregiver right now.",
+     "show_call_caregiver": true, "emergency": true}
+  ]
+}

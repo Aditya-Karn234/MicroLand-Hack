@@ -1,0 +1,37 @@
+# Local full stack: Postgres + AayuMitra API.
+#   docker compose up --build
+#   API docs -> http://localhost:8000/docs
+# Optional: put GEMINI_API_KEY / JWT_SECRET in backend/.env (never commit it).
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aayumitra
+      POSTGRES_PASSWORD: aayumitra
+      POSTGRES_DB: aayumitra
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aayumitra -d aayumitra"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://aayumitra:aayumitra@db:5432/aayumitra
+      DEMO_MODE: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

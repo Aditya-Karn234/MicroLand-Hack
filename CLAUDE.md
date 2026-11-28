@@ -151,7 +151,15 @@ The single React app MUST automatically detect PC/Desktop vs. Mobile via `useDev
 
 #### A. Mobile Layout (Capacitor Native App & Mobile Web Browsers `< 768px`)
 
-* **Safe Areas:** Respect `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)`.
+* **Safe Areas (MANDATORY — nothing may sit under the Android Home / Back / Recents bar or the status bar):**
+
+  * Set `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`.
+
+  * Pad the header with `env(safe-area-inset-top)` and the fixed bottom nav (and any bottom sheet, modal action row, toast or floating mic button) with `env(safe-area-inset-bottom)`; the scrollable main feed gets bottom padding = nav height + `env(safe-area-inset-bottom)` + `16px` so the last card's buttons are never hidden behind the nav.
+
+  * Android WebViews often report `0` for `env(safe-area-inset-*)` (edge-to-edge on Android 15+, 3-button nav, gesture nav). Do NOT rely on CSS `env()` alone in the native app: in Capacitor set `android.adjustMarginsForEdgeToEdge: 'auto'` (or use a safe-area plugin) and expose the real insets as CSS variables (`--safe-top`, `--safe-bottom`) from `nativeBridge.ts`, using `max(env(...), var(--safe-*))` in styles.
+
+  * *Verify:* on a 3-button-nav phone and a gesture-nav phone (or emulators), the bottom nav, `I Took This` / `Snooze 15m`, modal buttons and the PIN keypad are fully visible and tappable above the system navigation bar, in portrait, with Large Text ON.
 
 * **Top Header Bar:** Left: `logo.svg` + `AayuMitra`. Right: `Aa` (Large Text toggle) + Lock icon (Caregiver Lock).
 
