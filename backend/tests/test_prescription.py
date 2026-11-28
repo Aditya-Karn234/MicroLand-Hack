@@ -181,3 +181,22 @@ def test_fallback_never_rewrites_food_instruction(line, times, meal):
     draft = ai_agent.fallback_parse(line, get_engine(), "on the prescription")
     assert [m.scheduled_time for m in draft.medications] == times
     assert {m.meal_instruction for m in draft.medications} == {meal}
+
+
+def test_audit_log_never_keeps_the_transcription(client, seeded, fake_vision, unlock):
+    secret_line = "Patient: Kamla Devi, 68, HIV positive"
+
+    def vision(_data, _mime, _conditions, _model=None):
+        return LLMScanDraft(
+            summary="One medicine.",
+            raw_text=f"{secret_line}\nTab Glycomet 500mg 1-0-1 [unclear]",
+            medications=[LLMDraftMedication(name="Metformin", dosage="500mg", scheduled_time="08:00", confidence=0.95)],
+        )
+
+    fake_vision(vision)
+    plan = post_scan(client, seeded, PNG, "image/png").json()
+    assert plan["proposed_medications"][0]["needs_review"] is False  # cross-check still used the transcription
+    log = client.get("/ai/logs", params={"user_id": seeded}, headers=unlock(seeded)).json()[0]
+    raw = log["llm_raw_json"]
+    assert "raw_text" not in raw and "Kamla" not in str(log) and "HIV" not in str(log)
+    assert raw["raw_text_chars"] == len(f"{secret_line}\nTab Glycomet 500mg 1-0-1 [unclear]") and raw["raw_text_unclear_marks"] == 1

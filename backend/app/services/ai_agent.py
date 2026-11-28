@@ -472,9 +472,11 @@ def parse_prescription(db: Session, user: User, data: bytes, mime: str) -> AIPla
         if scan is not None:
             # Cross-check against the model's own transcription, plus the PDF text layer if any.
             reference = f"{scan.raw_text}\n{text_layer}"
-            result = DraftResult(
-                LLMDraft(summary=scan.summary, medications=scan.medications), {**scan.model_dump(), "model": scan_model}, True, None, label
-            )
+            # Privacy: the word-for-word transcription (names, doctor, diagnosis…) is used in memory for the
+            # cross-checks above and then dropped. The audit log keeps only what is needed to review the AI.
+            audit = scan.model_dump(exclude={"raw_text"})
+            audit.update(model=scan_model, raw_text_chars=len(scan.raw_text), raw_text_unclear_marks=scan.raw_text.count("[unclear]"))
+            result = DraftResult(LLMDraft(summary=scan.summary, medications=scan.medications), audit, True, None, label)
             return _finalize(db, user, result, reference, "prescription_scan", size_note, scope_text=None)
         busy = True
     else:
