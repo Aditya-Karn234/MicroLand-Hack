@@ -24,6 +24,7 @@ import { api, ApiError } from "../services/api";
 import { formatHHMM, formatTime, SLOT_LABEL } from "../lib/time";
 import type { AdherenceSummary, Medication, TimeSlot, TodayDose } from "../types/api";
 import { MedicationFormModal } from "../components/MedicationFormModal";
+import { PrescriptionScanButton } from "../components/PrescriptionReviewModal";
 import { Button, Card, cx, Field, InlineMessage, inputCls, Modal, Spinner } from "../components/ui";
 
 function SectionTitle({ id, Icon, children }: { id: string; Icon: typeof Lock; children: string }) {
@@ -305,8 +306,10 @@ function Unlocked() {
         <SectionTitle id="add-med" Icon={Plus}>
           Add Medicine
         </SectionTitle>
+        <PrescriptionScanButton />
         <div className="grid gap-3 sm:grid-cols-2">
           <Button
+            variant="outline"
             onClick={() => {
               setEditing(null);
               setFormOpen(true);

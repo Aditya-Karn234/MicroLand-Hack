@@ -1,3 +1,5 @@
+import base64
+import binascii
 import uuid
 
 from fastapi import APIRouter, Depends, Query, status
@@ -8,7 +10,14 @@ from sqlalchemy.orm import Session
 from app import timeutil
 from app.database import get_db
 from app.models import AIActionLog, Medication
-from app.schemas import AIPlanResponse, ApprovePlanRequest, ApprovePlanResponse, PlanScheduleRequest
+from app.schemas import (
+    MAX_SCAN_BYTES,
+    AIPlanResponse,
+    ApprovePlanRequest,
+    ApprovePlanResponse,
+    ParsePrescriptionRequest,
+    PlanScheduleRequest,
+)
 from app.security import caregiver_user_id, ensure_same_user, friendly_error
 from app.services import ai_agent
 from app.services.dose_service import active_medications, get_user_or_404, medication_out
@@ -66,6 +75,25 @@ def plan_schedule(body: PlanScheduleRequest, db: Session = Depends(get_db)):
     """Draft only. Read-only with respect to medications: creates a *pending* proposal."""
     user = get_user_or_404(db, body.user_id)
     return ai_agent.plan_schedule(db, user, body.text, body.source)
+
+
+@router.post("/parse-prescription", response_model=AIPlanResponse)
+def parse_prescription(body: ParsePrescriptionRequest, db: Session = Depends(get_db)):
+    """Photo / PDF prescription -> editable *pending* proposal. Processed in memory only; never stored."""
+    user = get_user_or_404(db, body.user_id)
+    raw_b64 = body.data_base64.split(",", 1)[1] if body.data_base64.startswith("data:") else body.data_base64
+    try:
+        data = base64.b64decode(raw_b64, validate=True)
+    except (binascii.Error, ValueError):
+        raise friendly_error(422, "bad_file", "We could not open this file. Please try another photo or PDF.") from None
+    if len(data) > MAX_SCAN_BYTES:
+        raise friendly_error(413, "file_too_large", "This file is too big. Please use a photo or PDF under 10 MB.")
+    if not ai_agent.sniff_ok(data, body.content_type):
+        raise friendly_error(422, "bad_file", "This does not look like a JPG, PNG or PDF. Please try another file.")
+    try:
+        return ai_agent.parse_prescription(db, user, data, body.content_type)
+    finally:
+        del data  # drop the only reference to the upload
 
 
 @router.get("/plans/{plan_id}", response_model=AIPlanResponse)

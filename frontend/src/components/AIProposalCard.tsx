@@ -17,7 +17,7 @@ interface EditableItem extends ProposedMedication {
   remaining_pills: number;
 }
 
-function ProposedItem({ item, onChange }: { item: EditableItem; onChange: (patch: Partial<EditableItem>) => void }) {
+function ProposedItem({ item, scan, onChange }: { item: EditableItem; scan: boolean; onChange: (patch: Partial<EditableItem>) => void }) {
   const review = item.needs_review || item.confidence < REVIEW_THRESHOLD;
   if (item.removed) {
     return (
@@ -31,7 +31,7 @@ function ProposedItem({ item, onChange }: { item: EditableItem; onChange: (patch
       </div>
     );
   }
-  const warnText = "Please check this against your paper prescription.";
+  const warnText = scan ? "Hard to read — please verify against your paper prescription." : "Please check this against your paper prescription.";
   return (
     <article className={cx("flex flex-col gap-4 rounded-2xl border-2 p-4", review ? "border-warn-line bg-warn-bg/40" : "border-line")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -40,7 +40,7 @@ function ProposedItem({ item, onChange }: { item: EditableItem; onChange: (patch
         </h4>
         {review ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-warn-line bg-warn-bg px-3 py-1 font-bold text-warn-ink">
-            <TriangleAlert aria-hidden className="size-5" /> Please check
+            <TriangleAlert aria-hidden className="size-5" /> {scan ? "Hard to read" : "Please check"}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-taken bg-taken-soft px-3 py-1 font-bold text-taken">
@@ -92,7 +92,7 @@ function ProposedItem({ item, onChange }: { item: EditableItem; onChange: (patch
   );
 }
 
-export function AIProposalCard({ plan, onDone }: { plan: AIPlanResponse; onDone: () => void }) {
+export function AIProposalCard({ plan, onDone, scan = false }: { plan: AIPlanResponse; onDone: () => void; scan?: boolean }) {
   const { requireCaregiver, isUnlocked, caregiverToken, user } = useAuth();
   const { refresh } = useSchedule();
   const [items, setItems] = useState<EditableItem[]>(() =>
@@ -168,7 +168,7 @@ export function AIProposalCard({ plan, onDone }: { plan: AIPlanResponse; onDone:
   }
 
   return (
-    <Card className="flex flex-col gap-5" aria-labelledby="plan-title">
+    <section className={cx("flex flex-col gap-5", !scan && "rounded-2xl border-2 border-line bg-surface p-4 sm:p-5")} aria-labelledby="plan-title">
       <SafetyDisclaimerBanner text={plan.disclaimer} />
       <div className="flex flex-col gap-3">
         <h2 id="plan-title" className="text-heading m-0">
@@ -192,10 +192,14 @@ export function AIProposalCard({ plan, onDone }: { plan: AIPlanResponse; onDone:
         </section>
       )}
 
+      {!items.length && (
+        <InlineMessage>Nothing to add from this {scan ? "prescription" : "message"}. You can add medicines with Type Manually in the Caregiver tab.</InlineMessage>
+      )}
+
       <section aria-label="Medicines in this plan" className="flex flex-col gap-4">
         <h3 className="m-0 text-[1.15em] font-bold">Check each medicine</h3>
         {items.map((item) => (
-          <ProposedItem key={item.key} item={item} onChange={(patch) => setItems((prev) => prev.map((x) => (x.key === item.key ? { ...x, ...patch } : x)))} />
+          <ProposedItem key={item.key} item={item} scan={scan} onChange={(patch) => setItems((prev) => prev.map((x) => (x.key === item.key ? { ...x, ...patch } : x)))} />
         ))}
       </section>
 
@@ -216,6 +220,6 @@ export function AIProposalCard({ plan, onDone }: { plan: AIPlanResponse; onDone:
         </Button>
       </div>
       <p className="m-0 text-ink-2">Approving needs the Caregiver Lock. Nothing is saved until you approve.</p>
-    </Card>
+    </section>
   );
 }

@@ -302,3 +302,22 @@ class LLMDraftMedication(BaseModel):
 class LLMDraft(BaseModel):
     summary: str = ""
     medications: list[LLMDraftMedication] = Field(default_factory=list)
+
+
+class LLMScanDraft(LLMDraft):
+    """Vision output: the verbatim transcription lets deterministic code cross-check every name and dose."""
+
+    raw_text: str = ""
+
+
+ALLOWED_SCAN_TYPES = ("image/jpeg", "image/png", "application/pdf")
+MAX_SCAN_BYTES = 10 * 1024 * 1024
+
+
+class ParsePrescriptionRequest(BaseModel):
+    """Base64 in a JSON body: the upload stays in memory (multipart spools large files to disk)."""
+
+    user_id: uuid.UUID
+    content_type: Literal["image/jpeg", "image/png", "application/pdf"]
+    data_base64: str = Field(min_length=8, max_length=14_500_000)  # ~10 MB decoded
+    filename: str | None = Field(default=None, max_length=200)

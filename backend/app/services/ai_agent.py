@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from app import timeutil
 from app.config import get_settings
 from app.models import AIActionLog, User
-from app.schemas import AIPlanResponse, LLMDraft, LLMDraftMedication, ProposedMedication
+from app.schemas import AIPlanResponse, LLMDraft, LLMDraftMedication, LLMScanDraft, ProposedMedication
 from app.services.dose_service import active_medications
 from app.services.safety_engine import _SCOPE_RE, SafetyEngine, get_engine
 
@@ -45,14 +45,23 @@ Rules you MUST follow:
 - "summary" is 1-2 warm, simple sentences suitable for reading aloud to a senior.
 - Do NOT include warnings or interactions. A separate safety system handles that."""
 
-_MEAL_CUES: list[tuple[re.Pattern, str, str]] = [
-    (re.compile(r"empty stomach|before breakfast|before tea|on waking"), "06:30", "Take on an empty stomach, before breakfast"),
-    (re.compile(r"breakfast|morning|subah"), "08:00", "Take with breakfast"),
-    (re.compile(r"lunch|afternoon|dopahar"), "13:00", "Take after lunch"),
-    (re.compile(r"dinner|evening|shaam"), "20:00", "Take with dinner"),
-    (re.compile(r"bed ?time|night|sleep|raat"), "21:30", "Take at bedtime"),
+# WHEN (time of day) and HOW (relation to food) are parsed separately, so "morning before food"
+# never turns into "take with breakfast".
+_TIME_CUES: list[tuple[re.Pattern, list[str]]] = [
+    # Indian prescription codes: morning-afternoon-night
+    (re.compile(r"\b1\s*-\s*1\s*-\s*1\b|\btds\b|\btid\b|thrice|three times"), ["08:00", "14:00", "20:00"]),
+    (re.compile(r"\b1\s*-\s*0\s*-\s*1\b|twice|two times|2 times|\bbd\b|\bbid\b|morning and (night|evening)|din me do"), ["08:00", "20:00"]),
+    (re.compile(r"\b0\s*-\s*0\s*-\s*1\b|\bhs\b|bed ?time|at night|\bnight\b|sleep|raat"), ["21:30"]),
+    (re.compile(r"\b0\s*-\s*1\s*-\s*0\b|lunch|afternoon|dopahar"), ["13:00"]),
+    (re.compile(r"dinner|evening|shaam"), ["20:00"]),
+    (re.compile(r"\b1\s*-\s*0\s*-\s*0\b|breakfast|morning|subah|\bod\b|once (a )?daily"), ["08:00"]),
 ]
-_TWICE_RE = re.compile(r"twice|two times|2 times|\bbd\b|\bbid\b|morning and (night|evening)|din me do")
+_FOOD_CUES: list[tuple[re.Pattern, str]] = [
+    (re.compile(r"empty stomach|khali pet|on waking"), "Take on an empty stomach"),
+    (re.compile(r"before (food|meals?|breakfast|lunch|dinner)|\bac\b|khane se pehle"), "Before food"),
+    (re.compile(r"after (food|meals?|breakfast|lunch|dinner)|\bpc\b|khane ke baad"), "After food"),
+    (re.compile(r"with (food|meals?|breakfast|lunch|dinner|milk)"), "Take with food"),
+]
 
 
 @dataclass
@@ -124,7 +133,7 @@ def _alias_dose(text: str, canonical: str, engine: SafetyEngine) -> tuple[str, i
     return best[1], best[0]
 
 
-def fallback_parse(text: str, engine: SafetyEngine) -> LLMDraft:
+def fallback_parse(text: str, engine: SafetyEngine, where: str = "in your message") -> LLMDraft:
     found = engine.find_drugs_in_text(text)
     lowered = text.lower()
     positioned = sorted(((*_alias_dose(text, c, engine), c) for c in found), key=lambda t: t[1])
@@ -132,17 +141,12 @@ def fallback_parse(text: str, engine: SafetyEngine) -> LLMDraft:
     for i, (dose, pos, canonical) in enumerate(positioned):
         end = positioned[i + 1][1] if i + 1 < len(positioned) else len(lowered)
         clause = lowered[pos:end]
-        times: list[tuple[str, str | None]] = []
-        if _TWICE_RE.search(clause):
-            times = [("08:00", "Take with breakfast"), ("20:00", "Take with dinner")]
-        else:
-            for pattern, hhmm, meal in _MEAL_CUES:
-                if pattern.search(clause):
-                    times = [(hhmm, meal)]
-                    break
-        if not times:
-            times = [(engine.drugs[canonical].get("default_time", "08:00"), None)]
-        for hhmm, meal in times:
+        hhmms = next((t for rx, t in _TIME_CUES if rx.search(clause)), None) or [engine.drugs[canonical].get("default_time", "08:00")]
+        # Only what was actually written about food; if nothing, the safety DB default is used later.
+        meal = next((m for rx, m in _FOOD_CUES if rx.search(clause)), None)
+        if meal == "Take on an empty stomach" and hhmms == ["08:00"]:
+            hhmms = ["06:30"]
+        for hhmm in hhmms:
             meds.append(
                 LLMDraftMedication(
                     name=engine.display_name(canonical),
@@ -156,9 +160,9 @@ def fallback_parse(text: str, engine: SafetyEngine) -> LLMDraft:
             )
     names = ", ".join(dict.fromkeys(m.name for m in meds))
     summary = (
-        f"I found these medicines in your message: {names}. Please check the times and doses below."
+        f"I found these medicines {where}: {names}. Please check the times and doses below."
         if meds
-        else "I could not find any medicine names I know in your message. Please add them using Type Manually, or try again."
+        else f"I could not find any medicine names I know {where}. Please add them using Type Manually, or try again."
     )
     return LLMDraft(summary=summary, medications=meds)
 
@@ -253,19 +257,31 @@ def enrich(draft: LLMDraft, user_text: str, source_label: str, engine: SafetyEng
 
 
 # ------------------------------------------------------------------ public entry point
-def plan_schedule(db: Session, user: User, text: str, source: str) -> AIPlanResponse:
+def _finalize(
+    db: Session,
+    user: User,
+    result: DraftResult,
+    reference_text: str,
+    source: str,
+    prompt_summary: str,
+    scope_text: str | None,
+) -> AIPlanResponse:
+    """Shared tail: deterministic guards + safety engine + pending proposal + audit log."""
     engine = get_engine()
-    result = draft_from_text(text, user.conditions or [], source)
-    proposed = enrich(result.draft, text, result.source_label, engine)
+    proposed = enrich(result.draft, reference_text, result.source_label, engine)
 
     # Safety covers the new proposal AND what the patient already takes.
     existing = [m.name for m in active_medications(db, user.id)]
-    warnings = engine.evaluate([p.name for p in proposed] + existing, user.conditions or [], text)
+    warnings = engine.evaluate([p.name for p in proposed] + existing, user.conditions or [], scope_text)
 
     plan_id = uuid.uuid4()
     summary = (result.draft.summary or "").strip()
     if not summary or _SCOPE_RE.search(summary):
-        summary = f"Here is a suggested schedule with {len(proposed)} item(s). Please review it with your caregiver."
+        summary = (
+            f"Here is a suggested schedule with {len(proposed)} item(s). Please review it with your caregiver."
+            if proposed
+            else "I could not find any medicines to add. Please use Type Manually."
+        )
     response = AIPlanResponse(
         plan_id=plan_id,
         summary=summary,
@@ -279,7 +295,7 @@ def plan_schedule(db: Session, user: User, text: str, source: str) -> AIPlanResp
             id=plan_id,
             user_id=user.id,
             source=source,
-            prompt_summary=text[:2000],
+            prompt_summary=prompt_summary[:2000],
             llm_raw_json=result.raw,
             deterministic_rules_triggered=[w.rule_id for w in warnings],
             proposal_json=response.model_dump(mode="json"),
@@ -288,3 +304,119 @@ def plan_schedule(db: Session, user: User, text: str, source: str) -> AIPlanResp
     )
     db.commit()
     return response
+
+
+def plan_schedule(db: Session, user: User, text: str, source: str) -> AIPlanResponse:
+    result = draft_from_text(text, user.conditions or [], source)
+    return _finalize(db, user, result, text, source, text, scope_text=text)
+
+
+# ------------------------------------------------------------------ prescription scan (Phase 4)
+SCAN_PROMPT = """You read a doctor's prescription (photo or PDF) for an elderly patient in India.
+Rules you MUST follow:
+- First copy ALL readable prescription text word for word into "raw_text" (medicine lines exactly as written).
+- Then list each medicine that is clearly prescribed. Never add, guess or substitute a medicine.
+- Copy each dosage exactly as written (e.g. "500mg"). If you cannot read it, use "" and give low confidence.
+- Turn dosing codes into times: OD/once daily 08:00; BD/twice daily -> two entries 08:00 and 20:00;
+  TDS -> 08:00, 14:00, 20:00; HS/bedtime 21:30; "1-0-1" = morning and night; "0-0-1" = night;
+  before food / AC -> note in meal_instruction; after food / PC -> note in meal_instruction.
+- "confidence" 0..1 = how clearly you could read the name AND the dose. Handwriting you are unsure of must be < 0.85.
+- "reasoning" is ONE short plain sentence about the timing only.
+- "summary": 1-2 warm, simple sentences for reading aloud to a senior.
+- Do NOT include warnings, interactions, diagnoses or advice. A separate safety system does that."""
+
+_MAGIC = {
+    "image/jpeg": (b"\xff\xd8\xff",),
+    "image/png": (b"\x89PNG\r\n\x1a\n",),
+    "application/pdf": (b"%PDF-",),
+}
+
+
+def sniff_ok(data: bytes, content_type: str) -> bool:
+    return any(data.startswith(m) for m in _MAGIC.get(content_type, ()))
+
+
+def pdf_text(data: bytes) -> str:
+    """Text layer of a digital PDF, read in memory (scanned PDFs have none)."""
+    import io
+
+    from pypdf import PdfReader
+
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        return "\n".join((page.extract_text() or "") for page in reader.pages[:5]).strip()
+    except Exception:  # corrupt / encrypted PDF
+        return ""
+
+
+def _call_gemini_scan(data: bytes, mime: str, conditions: list[str]) -> LLMScanDraft:
+    from google import genai
+    from google.genai import types
+
+    settings = get_settings()
+    client = genai.Client(
+        api_key=settings.gemini_api_key,
+        http_options=types.HttpOptions(timeout=int(settings.llm_timeout_seconds * 1000)),
+    )
+    resp = client.models.generate_content(
+        model=settings.gemini_model,
+        contents=[
+            types.Part.from_bytes(data=data, mime_type=mime),
+            f"Patient conditions: {', '.join(conditions) or 'not given'}. Read this prescription.",
+        ],
+        config=types.GenerateContentConfig(
+            system_instruction=SCAN_PROMPT,
+            response_mime_type="application/json",
+            response_schema=LLMScanDraft,
+            temperature=0.1,
+        ),
+    )
+    return LLMScanDraft.model_validate_json(resp.text or "{}")
+
+
+def parse_prescription(db: Session, user: User, data: bytes, mime: str) -> AIPlanResponse:
+    """In-memory only: `data` is never written to disk and never stored in the audit log."""
+    settings = get_settings()
+    engine = get_engine()
+    label = "Uploaded Prescription"
+    size_note = f"Prescription upload ({mime}, {max(1, len(data) // 1024)} KB)"
+    text_layer = pdf_text(data) if mime == "application/pdf" else ""
+
+    if settings.gemini_api_key:
+        scan: LLMScanDraft | None = None
+        try:
+            scan = _call_gemini_scan(data, mime, user.conditions or [])
+        except (ValidationError, ValueError) as exc:
+            log.warning("Vision LLM returned invalid JSON: %s", exc)
+            raw = {"error": "invalid_json", "message": str(exc)[:500]}
+        except Exception as exc:  # timeouts, network, quota
+            log.warning("Vision LLM call failed: %s", exc)
+            raw = {"error": type(exc).__name__, "message": str(exc)[:500]}
+        if scan is not None:
+            # Cross-check against the model's own transcription, plus the PDF text layer if any.
+            reference = f"{scan.raw_text}\n{text_layer}"
+            result = DraftResult(LLMDraft(summary=scan.summary, medications=scan.medications), scan.model_dump(), True, None, label)
+            return _finalize(db, user, result, reference, "prescription_scan", size_note, scope_text=None)
+        busy = True
+    else:
+        raw = {"error": "no_api_key"}
+        busy = False
+
+    # Deterministic fallback: only possible when the PDF has a text layer.
+    if text_layer:
+        draft = fallback_parse(text_layer, engine, "on the prescription")
+        notice = (
+            "The AI reader is busy, so we read the text inside your PDF with our basic checker. Please check every item."
+            if busy
+            else "We read the text inside your PDF with our basic checker. Please check every item against the paper."
+        )
+        result = DraftResult(draft, raw, False, notice, label)
+        return _finalize(db, user, result, text_layer, "prescription_scan", size_note, scope_text=None)
+
+    notice = (
+        "The AI reader is busy right now and could not read this picture. Please try again, or use Type Manually."
+        if busy
+        else "Reading photos needs the AI reader, which is not set up. Please use Type Manually, or upload a PDF."
+    )
+    empty = DraftResult(LLMDraft(summary="", medications=[]), raw, False, notice, label)
+    return _finalize(db, user, empty, "", "prescription_scan", size_note, scope_text=None)

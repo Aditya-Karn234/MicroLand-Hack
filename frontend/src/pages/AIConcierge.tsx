@@ -6,6 +6,7 @@ import { api, ApiError } from "../services/api";
 import { startListening, sttAvailable } from "../services/nativeBridge";
 import type { AIPlanResponse } from "../types/api";
 import { AIProposalCard } from "../components/AIProposalCard";
+import { PrescriptionScanButton } from "../components/PrescriptionReviewModal";
 import { SafetyDisclaimerBanner } from "../components/SafetyDisclaimerBanner";
 import { Button, Card, cx, InlineMessage, inputCls } from "../components/ui";
 
@@ -119,6 +120,10 @@ export function AIConcierge() {
               </Button>
             </div>
           </form>
+          <div className="border-t-2 border-line pt-4">
+            <p className="m-0 mb-2 font-bold">Have the doctor's prescription?</p>
+            <PrescriptionScanButton variant="outline" label={undefined} />
+          </div>
           <div>
             <p className="m-0 mb-2 font-bold">Try an example:</p>
             <div className="flex flex-col gap-2">
