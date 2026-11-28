@@ -1,0 +1,186 @@
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+@import "tailwindcss";
+
+/* Dark mode is class-based (html.dark), controlled by ThemeContext. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------- tokens
+   "Warm Clinical Trust" palette (CLAUDE.md §3.2). No pure white page / pure black. */
+:root {
+  --bg: #f8faf9;
+  --surface: #ffffff;
+  --surface-2: #f1f5f4;
+  --ink: #111827;
+  --ink-2: #374151;
+  --line: #cbd5e1;
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --on-primary: #ffffff;
+  --primary-soft: #ccfbf1;
+
+  --taken: #15803d;
+  --taken-soft: #f0fdf4;
+  --due: #b45309;
+  --due-soft: #fffbeb;
+  --missed: #b91c1c;
+  --missed-soft: #fef2f2;
+
+  --warn-bg: #fef3c7;
+  --warn-ink: #92400e;
+  --warn-line: #d97706;
+
+  --focus: #1d4ed8;
+
+  /* Safe areas: CSS env() plus native-measured insets (set by nativeBridge on Android). */
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--native-safe-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-safe-bottom, 0px));
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --nav-h: 5.5rem; /* replaced at runtime by the measured bottom-nav height */
+
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #111827;
+  --surface: #1f2937;
+  --surface-2: #273244;
+  --ink: #f9fafb;
+  --ink-2: #d1d5db;
+  --line: #374151;
+  --primary: #2dd4bf;
+  --primary-hover: #5eead4;
+  --on-primary: #042f2e;
+  --primary-soft: #134e4a;
+
+  --taken: #4ade80;
+  --taken-soft: #14261c;
+  --due: #fbbf24;
+  --due-soft: #2b2110;
+  --missed: #f87171;
+  --missed-soft: #2d1717;
+
+  --warn-bg: #451a03;
+  --warn-ink: #fde68a;
+  --warn-line: #f59e0b;
+
+  --focus: #93c5fd;
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Atkinson Hyperlegible", Inter, system-ui, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-taken: var(--taken);
+  --color-taken-soft: var(--taken-soft);
+  --color-due: var(--due);
+  --color-due-soft: var(--due-soft);
+  --color-missed: var(--missed);
+  --color-missed-soft: var(--missed-soft);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-line: var(--warn-line);
+  --color-focus: var(--focus);
+}
+
+/* ---------------------------------------------------------------- typography
+   rem-based so OS font scaling + browser zoom are honoured. Large Text = +25% root. */
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html.large-text {
+  font-size: 125%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: clamp(1.0625rem, 1rem + 0.5vw, 1.1875rem); /* ≥ 17–19px; never below 1rem */
+  line-height: 1.5;
+  overflow-wrap: anywhere; /* zero truncation: long medicine names wrap */
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+}
+
+.text-heading {
+  font-size: clamp(1.25rem, 1.1rem + 1vw, 1.75rem);
+  font-weight: 700;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+/* ---------------------------------------------------------------- safe-area helpers */
+.pt-safe {
+  padding-top: var(--safe-top);
+}
+.pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+.px-safe {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+/* Page gutter that also clears side notches / landscape nav bars. */
+.px-page {
+  padding-left: calc(1rem + var(--safe-left));
+  padding-right: calc(1rem + var(--safe-right));
+}
+/* Main feed on mobile: room for the fixed bottom nav + system nav bar + breathing space. */
+.pb-nav {
+  padding-bottom: calc(var(--nav-h) + 1.5rem);
+}
+
+/* Bottom-nav labels: sized to the screen width (not Large Text) so five slots always fit
+   on 320px phones; the big icons carry the meaning. Never below 11.5px. */
+.nav-label {
+  font-size: clamp(11.5px, 3.4vw, 15px);
+}
+
+/* Calm "listening" pulse (no neon). */
+@keyframes calm-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 0.75rem color-mix(in srgb, var(--primary) 0%, transparent);
+  }
+}
+.animate-calm-pulse {
+  animation: calm-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
