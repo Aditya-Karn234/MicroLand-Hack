@@ -59,5 +59,5 @@ What the native app adds (all in `src/services/nativeBridge.ts` + `nativeNotific
   so nothing sits under the status bar or the Home / Back / Recents bar.
 - Hardware **Back** closes dialogs → goes Home → leaves the app.
 
-Phone test: install the APK, tap **Try the Demo**, then Caregiver → PIN 1234 → Demo Controls → **Test Alert (5 sec)**,
-lock the screen, wait for the chime, and tap **Snooze 15m** on the lock screen.
+Phone test: install the APK, tap **Try the Demo**, then Caregiver → PIN 1234 → Demo Controls → **Test Alert (10 sec)**,
+lock the screen, wait for the chime, and tap **Snooze 15m** on  lock screen.
